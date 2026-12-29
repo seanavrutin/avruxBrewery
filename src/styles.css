@@ -1,0 +1,116 @@
+:root {
+  --bottle: #12382b;
+  --ink: #14261f;
+  --muted: #52645b;
+  --page: #e9efe6;
+  --surface: #fff;
+  --line: #c3cfc3;
+  --amber: #f0a31c;
+  --danger: #a32a18;
+  font-family: 'Assistant Variable', sans-serif;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--page);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+h1, h2, .brand { font-family: 'Suez One', serif; font-weight: 400; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.8rem); }
+h2 { font-size: 1.45rem; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+button, .button {
+  font: inherit; font-weight: 600; color: var(--ink); background: var(--surface);
+  border: 1.5px solid var(--bottle); border-radius: 8px; padding: .45rem 1rem;
+  min-height: 44px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+}
+button:hover:not(:disabled), .button:hover { background: #dfe8dc; }
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--bottle); color: #fff; }
+button.primary:hover:not(:disabled) { background: #1d5340; }
+button.danger { color: var(--danger); border-color: currentColor; }
+
+label { display: grid; gap: .2rem; font-weight: 600; font-size: .95rem; min-width: 0; }
+input, select, textarea {
+  font: inherit; font-weight: 400; color: inherit; background: var(--surface); width: 100%;
+  border: 1.5px solid #7d9185; border-radius: 8px; padding: .5rem .7rem; min-height: 44px;
+}
+input[dir='ltr'], [dir='auto'] { text-align: right; }
+input[type='checkbox'] { width: 22px; min-height: 22px; accent-color: var(--bottle); }
+.check { display: flex; align-items: center; gap: .6rem; }
+
+.site-header { background: var(--bottle); color: #fff; padding: 1rem clamp(1rem, 5vw, 4rem); display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
+.brand { font-size: 1.5rem; text-decoration: none; }
+main { max-width: 1080px; margin: 0 auto; padding: 0 clamp(1rem, 5vw, 2rem); }
+footer { max-width: 1080px; margin: 3rem auto 0; padding: 1.5rem clamp(1rem, 5vw, 2rem); font-size: .9rem; color: var(--muted); }
+.message { padding: 4rem 0; text-align: center; }
+.hint { color: var(--muted); font-size: .9rem; }
+.error { color: var(--danger); font-weight: 600; }
+.empty { padding: 6rem 0; display: grid; gap: 1rem; max-width: 36rem; }
+
+.sale { display: grid; grid-template-columns: minmax(200px, 300px) 1fr; gap: clamp(1.5rem, 6vw, 5rem); padding: 3.5rem 0; align-items: center; }
+.sale + .sale { border-top: 1.5px solid var(--line); }
+.sale-body { display: grid; gap: 1rem; min-width: 0; }
+.facts { display: flex; flex-wrap: wrap; gap: .2rem 1.4rem; color: var(--muted); font-weight: 600; }
+.description { white-space: pre-line; max-width: 60ch; overflow-wrap: anywhere; }
+.price { font-size: 1.7rem; font-weight: 700; }
+.price small { font-size: 1rem; font-weight: 400; }
+.sold-out { font-weight: 700; color: var(--danger); font-size: 1.2rem; }
+
+.bottle { position: relative; max-width: 230px; width: 100%; margin: 0 auto; }
+.bottle svg { display: block; width: 100%; }
+.bottle-label {
+  position: absolute; inset: 50% 10% 8%; background: var(--amber); overflow: hidden;
+  display: grid; place-content: center; text-align: center; gap: .4rem; padding: .5rem;
+}
+.bottle-label:has(img) { padding: 0; place-content: stretch; }
+.bottle-label img { width: 100%; height: 100%; object-fit: cover; position: absolute; }
+.bottle-label strong { font: 400 1.6rem/1.1 'Suez One', serif; overflow-wrap: anywhere; }
+.bottle-label span { font-size: .85rem; font-weight: 600; }
+
+.order-form { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; max-width: 520px; }
+.wide, .quantity { grid-column: 1 / -1; }
+.quantity { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; }
+.quantity button { width: 44px; padding: 0; font-size: 1.4rem; }
+.quantity output { min-width: 2ch; text-align: center; font-size: 1.4rem; font-weight: 700; }
+.quantity span { color: var(--muted); font-size: .95rem; }
+
+.order-page { max-width: 640px; padding-block: 3rem; display: grid; gap: 1.8rem; }
+.order-page h1 { font-size: clamp(1.9rem, 5vw, 2.7rem); }
+.order-page section { display: grid; gap: .8rem; }
+.order-page dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1rem; border-block: 1.5px solid var(--line); padding: 1rem 0; }
+dt { color: var(--muted); font-size: .9rem; }
+dd { font-weight: 700; font-size: 1.15rem; }
+dd[dir='ltr'] { text-align: right; }
+.payment { background: var(--surface); border-radius: 12px; padding: 1.4rem; }
+.pay-option { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; border-top: 1.5px solid var(--line); padding-top: .8rem; }
+
+/* Admin */
+.site-header nav { display: flex; flex-wrap: wrap; gap: .3rem; flex: 1; }
+.site-header nav button, .site-header > button { background: none; color: #fff; border-color: transparent; }
+.site-header nav button[aria-current] { background: #fff; color: var(--ink); }
+.admin { padding-block: 2rem; display: grid; gap: 1.2rem; }
+.admin h1 { font-size: 2rem; }
+.bar { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; }
+.bar h1 { margin-inline-end: auto; }
+.rows { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 12px; }
+.rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: .9rem 1.1rem; }
+.rows > li + li { border-top: 1.5px solid var(--line); }
+.grow { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.rows select { width: auto; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+.fields .wide { grid-column: 1 / -1; }
+.line { display: flex; gap: .5rem; margin-top: .5rem; }
+.line > button { flex: none; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { font-weight: 600; font-size: .95rem; padding: 0; }
+
+@media (max-width: 680px) {
+  .sale { grid-template-columns: 1fr; padding: 2rem 0; }
+  .bottle { max-width: 150px; }
+  .bottle-label strong { font-size: 1.1rem; }
+  .line { flex-wrap: wrap; border-bottom: 1.5px solid var(--line); padding-bottom: .6rem; }
+}
