@@ -4,7 +4,8 @@ A private brew log and a Hebrew shop where neighbours order beer.
 
 | Address | Who | What |
 | --- | --- | --- |
-| `/` | everyone | Open sales and the order form |
+| `/` | everyone | Home: links to the shop and to the admin |
+| `/shop` | everyone | Open sales and the order form |
 | `/order/<id>` | whoever has the link | Payment details and order status |
 | `/admin` | you, by Google sign-in | Beers, sales, orders, payment details |
 | `/mcp/<token>` | Claude | Reads and edits the same data |
@@ -40,7 +41,7 @@ Needs Node 22.18+ (`nvm use`), then `npm install`.
    npx wrangler secret put MCP_TOKEN   # paste it
    ```
 
-**4. Payment details**: sign in at `/admin` and fill in the תשלום tab.
+**4. Payment details**: sign in at `/admin` and fill in the הגדרות tab.
 
 **5. Claude**
 - **claude.ai**: Settings > Connectors > Add custom connector, with the URL `https://YOUR_DOMAIN/mcp/YOUR_TOKEN` and no sign-in. **That URL is a password**: anyone who has it can read customers' phone numbers and edit everything. To revoke it, set a new `MCP_TOKEN`.
@@ -53,8 +54,8 @@ Needs Node 22.18+ (`nvm use`), then `npm install`.
 
 1. Add the beer in `/admin`, or ask Claude to.
 2. For the label picture, export a PNG from Canva into `public/labels/`, run `npm run deploy`, and use `https://YOUR_DOMAIN/labels/<file>.png`. Canva's own export links expire, and a design link is not an image.
-3. Create a sale and press פרסום באתר.
-4. When the money arrives in Bit or PayBox, match the order code and mark the order שולמה. Nothing does this automatically. Cancelling an unpaid order returns its bottles to stock.
+3. Open the beer, press מכירה חדשה לבירה הזו, then switch on פתוחה להזמנות באתר.
+4. When the money arrives in Bit or PayBox, match the order code and press שולם. Nothing does this automatically. Cancelling an unpaid order returns its bottles to stock.
 
 ## Development
 

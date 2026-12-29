@@ -17,8 +17,8 @@
     "brewery": "node --env-file=.env.secrets scripts/brewery.ts"
   },
   "dependencies": {
-    "@fontsource-variable/assistant": "^6.0.0",
-    "@fontsource/suez-one": "^6.0.0",
+    "@fontsource-variable/rubik": "^6.0.0",
+    "@fontsource/karantina": "^6.0.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "firebase": "^13.5.1",
     "react": "^19.3.1",

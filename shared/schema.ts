@@ -4,15 +4,26 @@ const httpsUrl = z.string().regex(/^https:\/\/\S+$/, 'must be an https:// URL')
 const optionalUrl = z.union([z.literal(''), httpsUrl])
 const optionalDate = z.union([z.literal(''), z.iso.date()])
 
-export const BEER_STATUSES = ['idea', 'planned', 'fermenting', 'conditioning', 'ready', 'finished'] as const
 export const SALE_STATUSES = ['draft', 'open', 'closed'] as const
 export const ORDER_STATUSES = ['awaiting_payment', 'paid', 'delivered', 'cancelled'] as const
+
+const colour = z.string().regex(/^#[0-9a-f]{6}$/i, 'must be a colour such as #f2cbb3')
+const score = z.number().int().min(0).max(10).nullable()
+
+/** How a beer looks and tastes on the shop page. Kept on the beer and copied to its sales. */
+const lookFields = {
+  pageColour: colour.describe('Page background; soft and light works best'),
+  labelColour: colour.describe('Label art; the text colour is a dark shade of it'),
+  bitterness: score.describe('0-10 for the taste scale; null hides it'),
+  body: score.describe('0-10 for the taste scale; null hides it'),
+  sweetness: score.describe('0-10 for the taste scale; null hides it'),
+  flavours: z.array(z.string().trim().min(1).max(30)).max(6).describe('Short Hebrew flavour words, e.g. "מנגו"'),
+}
 
 /** Private brew log. Never exposed through the public API. */
 export const beerFields = z.object({
   name: z.string().trim().min(1).max(100),
   style: z.string().max(100).describe('e.g. "West Coast IPA"'),
-  status: z.enum(BEER_STATUSES),
   description: z.string().max(2000).describe('Hebrew marketing text; copied to the public sale page'),
   batchLiters: z.number().min(0).nullable(),
   abv: z.number().min(0).max(30).nullable().describe('Percent alcohol'),
@@ -29,6 +40,7 @@ export const beerFields = z.object({
   canvaUrl: optionalUrl.describe('Canva label design link'),
   labelImageUrl: optionalUrl.describe('Direct https link to an exported label image; shown on the sale page'),
   links: z.array(z.object({ label: z.string(), url: httpsUrl })).max(30),
+  ...lookFields,
 })
 
 /** A public offer. Beer details are copied in so the brew log itself stays private. */
@@ -45,6 +57,7 @@ export const saleFields = z.object({
   maxPerOrder: z.number().int().min(1).max(1000),
   pickupInfo: z.string().max(500).describe('Where and when to collect, in Hebrew. Shown to customers only after they order'),
   status: z.enum(SALE_STATUSES),
+  ...lookFields,
 })
 
 /** What a customer submits. The price is deliberately absent: the server sets it. */
@@ -64,6 +77,8 @@ export const orderRequest = z.object({
 
 export type BeerFields = z.infer<typeof beerFields>
 export type SaleFields = z.infer<typeof saleFields>
+export type Look = Pick<BeerFields, keyof typeof lookFields>
+export type Colours = Pick<Look, 'pageColour' | 'labelColour'>
 export type OrderRequest = z.infer<typeof orderRequest>
 export type OrderStatus = (typeof ORDER_STATUSES)[number]
 
@@ -89,4 +104,14 @@ export type PublicSale = Omit<SaleFields, 'beerId' | 'stock' | 'status' | 'picku
 export type PublicOrder = Pick<Order, 'id' | 'code' | 'beerName' | 'quantity' | 'totalIls' | 'status'> & {
   pickupInfo: string
   payment: Settings
-}
+} & Colours
+
+/** The look of a beer or sale, with defaults for documents saved before these fields existed. */
+export const lookOf = (source: Partial<Look>): Look => ({
+  pageColour: source.pageColour ?? '#f2cbb3',
+  labelColour: source.labelColour ?? '#bd737b',
+  bitterness: source.bitterness ?? null,
+  body: source.body ?? null,
+  sweetness: source.sweetness ?? null,
+  flavours: source.flavours ?? [],
+})

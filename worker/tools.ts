@@ -1,6 +1,6 @@
 // The operations Claude can perform. Served over MCP by the worker and run directly by scripts/brewery.ts.
 import { z } from 'zod'
-import { beerFields, ORDER_STATUSES, saleFields, type Beer, type Sale } from '../shared/schema.ts'
+import { beerFields, lookOf, ORDER_STATUSES, saleFields, type Beer, type Sale } from '../shared/schema.ts'
 import type { Firestore } from './firestore.ts'
 import { setOrderStatus } from './orders.ts'
 
@@ -8,7 +8,6 @@ const id = z.string().min(1).max(100).regex(/^[\w-]+$/)
 
 const EMPTY_BEER = {
   style: '',
-  status: 'idea',
   description: '',
   batchLiters: null,
   abv: null,
@@ -23,6 +22,7 @@ const EMPTY_BEER = {
   canvaUrl: '',
   labelImageUrl: '',
   links: [],
+  ...lookOf({}),
 }
 
 export type Tool = {
@@ -62,8 +62,8 @@ async function update(db: Firestore, path: string, changes: Record<string, unkno
 
 export const tools: Tool[] = [
   tool('list_beers', 'List all beers in the brew log (summary only).', z.object({}), true, async (db) =>
-    ((await db.list('beers')) as Beer[]).map(({ id, name, style, status, abv, brewDate, canvaUrl }) => ({
-      id, name, style, status, abv, brewDate, canvaUrl,
+    ((await db.list('beers')) as Beer[]).map(({ id, name, style, abv, brewDate, canvaUrl }) => ({
+      id, name, style, abv, brewDate, canvaUrl,
     })),
   ),
   tool('get_beer', 'Get one beer with its full recipe, notes and links.', z.object({ id }), true, (db, input) =>
@@ -98,6 +98,7 @@ export const tools: Tool[] = [
         abv: beer.abv,
         description: beer.description,
         labelImageUrl: beer.labelImageUrl,
+        ...lookOf(beer),
         status: 'draft',
         sold: 0,
       })

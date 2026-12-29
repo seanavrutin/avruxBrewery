@@ -13,7 +13,7 @@ const db = new Firestore({
 const run = (name: string, input: object) => tools.find((t) => t.name === name)!.run(db, input) as Promise<any>
 
 async function openSale(stock: number): Promise<Sale> {
-  const beer: Beer = await run('create_beer', { name: 'בירת בדיקה', abv: 5.2, notes: 'secret recipe' })
+  const beer: Beer = await run('create_beer', { name: 'בירת בדיקה', abv: 5.2, notes: 'secret recipe', pageColour: '#cfdcc3', flavours: ['בננה'] })
   const sale: Sale = await run('create_sale', { beerId: beer.id, priceIls: 19.9, bottleMl: 330, stock, maxPerOrder: 6, pickupInfo: 'רחוב סודי 1' })
   return run('update_sale', { id: sale.id, changes: { status: 'open' } })
 }
@@ -38,7 +38,10 @@ test('the server prices the order and hides private data', async () => {
   const order = (await getPublicOrder(db, id))!
   assert.equal(order.totalIls, 59.7)
   assert.equal('phone' in order || 'name' in order, false)
-  const listed = JSON.stringify(await listOpenSales(db))
+  assert.equal(order.pageColour, '#cfdcc3')
+  const sales = await listOpenSales(db)
+  assert.deepEqual(sales.find((s) => s.id === sale.id)!.flavours, ['בננה'])
+  const listed = JSON.stringify(sales)
   assert.ok(listed.includes(sale.id))
   assert.ok(!listed.includes('secret recipe') && !listed.includes('רחוב סודי'))
 })

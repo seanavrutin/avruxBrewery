@@ -1,4 +1,5 @@
 import type { Order, OrderRequest, OrderStatus, PublicOrder, PublicSale, Sale, Settings } from '../shared/schema.ts'
+import { lookOf } from '../shared/schema.ts'
 import { soldAfterStatusChange } from '../shared/stock.ts'
 import type { Firestore } from './firestore.ts'
 
@@ -24,6 +25,7 @@ export async function listOpenSales(db: Firestore): Promise<PublicSale[]> {
     bottleMl: sale.bottleMl,
     maxPerOrder: sale.maxPerOrder,
     available: Math.max(0, sale.stock - sale.sold),
+    ...lookOf(sale),
   }))
 }
 
@@ -67,6 +69,7 @@ export async function getPublicOrder(db: Firestore, id: string): Promise<PublicO
   const order = (await db.get(`orders/${id}`)) as Order | null
   if (!order) return null
   const [sale, settings] = await Promise.all([db.get(`sales/${order.saleId}`), db.get('settings/payment')])
+  const { pageColour, labelColour } = lookOf((sale ?? {}) as Partial<Sale>)
   return {
     id: order.id,
     code: order.code,
@@ -75,6 +78,8 @@ export async function getPublicOrder(db: Firestore, id: string): Promise<PublicO
     totalIls: order.totalIls,
     status: order.status,
     pickupInfo: sale?.pickupInfo ?? '',
+    pageColour,
+    labelColour,
     payment: { bitPhone: '', payboxUrl: '', ...(settings as Partial<Settings> | null) },
   }
 }
