@@ -66,7 +66,10 @@ function Turntable({ name, imageUrl, sale, large = false }: Props & { large?: bo
   const glass = useRef<HTMLCanvasElement>(null)
   const label = useRef<HTMLCanvasElement>(null)
   const drawLabel = useRef<(turn: number) => void>(undefined)
+  const drawGlass = useRef<(turn: number, cap: string) => void>(undefined)
   const angle = useRef(0)
+  const cap = sale?.capColour ?? '#000000'
+  const paint = useRef(cap)
   const [wrapped, setWrapped] = useState(false)
   // Everything printed on the label. The admin builds a new `sale` on each render
   const print = JSON.stringify([name, imageUrl, sale && [sale.beerName, sale.style, sale.abv, sale.description, sale.bottleMl, sale.flavours, sale.pageColour, sale.labelColour]])
@@ -97,13 +100,14 @@ function Turntable({ name, imageUrl, sale, large = false }: Props & { large?: bo
     let cleanup: (() => void) | undefined
     let gone = false
     turnGlass(canvas, large).then(
-      (drawGlass) => {
+      (draw) => {
         if (gone) return
+        drawGlass.current = draw
         // The bare glass between the label's ends would show the still label underneath
         area.current!.classList.add('turning')
         cleanup = spin(area.current!, () => canvas.clientWidth / 2, (turn) => {
           angle.current = turn
-          drawGlass(turn)
+          draw(turn, paint.current)
           drawLabel.current!(turn)
           // Sways a little as it goes round, and stands as before when it is back at the front
           canvas.parentElement!.style.setProperty('--sway', `${Math.sin(turn) * 3.5}deg`)
@@ -118,6 +122,11 @@ function Turntable({ name, imageUrl, sale, large = false }: Props & { large?: bo
       if (!canvas.isConnected) canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext()
     }
   }, [wrapped, large])
+
+  useEffect(() => {
+    paint.current = cap
+    drawGlass.current?.(angle.current, cap)
+  }, [cap])
 
   function tilt(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== 'mouse') return

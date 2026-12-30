@@ -1,7 +1,7 @@
 import type { PublicSale } from '../shared/schema.ts'
 
 /** What the label's back is made from, and the colours of drawn art. */
-export type LabelDetails = Pick<PublicSale, 'beerName' | 'style' | 'abv' | 'description' | 'bottleMl' | 'flavours' | 'pageColour' | 'labelColour'>
+export type LabelDetails = Pick<PublicSale, 'beerName' | 'style' | 'abv' | 'description' | 'bottleMl' | 'flavours' | 'pageColour' | 'labelColour' | 'capColour'>
 
 /** The label's outline on the bottle photo, in the photo's own units. A 180 x 65 mm label on a 330 ml bottle, 61 mm across. */
 export const LABEL = 'M4 823Q187 829 370 823V1213Q187 1223 4 1213Z'

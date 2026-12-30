@@ -13,6 +13,7 @@ const colour = z.string().regex(/^#[0-9a-f]{6}$/i, 'must be a colour such as #f2
 const lookFields = {
   pageColour: colour.describe('Page background; soft and light works best'),
   labelColour: colour.describe('Label art; the text colour is a dark shade of it'),
+  capColour: colour.describe('Bottle cap; #000000 is the plain black one'),
   flavours: z.array(z.string().trim().min(1).max(30)).max(6).describe('Short Hebrew flavour words, e.g. "מנגו"'),
 }
 
@@ -110,5 +111,6 @@ export type PublicOrder = Pick<Order, 'id' | 'code' | 'beerName' | 'quantity' | 
 export const lookOf = (source: Partial<Look>): Look => ({
   pageColour: source.pageColour ?? '#f2cbb3',
   labelColour: source.labelColour ?? '#bd737b',
+  capColour: source.capColour ?? '#000000',
   flavours: source.flavours ?? [],
 })

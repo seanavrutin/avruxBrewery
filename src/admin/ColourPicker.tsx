@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type PointerEvent } from 'react'
-import type { Colours } from '../../shared/schema.ts'
+import type { Look } from '../../shared/schema.ts'
 
 const COLUMNS = 48
 const ROWS = 12
@@ -8,6 +8,7 @@ const ROWS = 12
 type Range = { light: [number, number]; saturation: [number, number]; swatches: string[] }
 const PAGE: Range = { light: [91, 72], saturation: [58, 36], swatches: ['#f2cbb3', '#f3deaa', '#cfdcc3', '#bfd6e6', '#d8c6e0', '#e5d8c3', '#dcdad6'] }
 const LABEL: Range = { light: [66, 30], saturation: [48, 36], swatches: ['#bd737b', '#d09a3c', '#86a37b', '#4f7fa3', '#8a5f93', '#7a5442', '#3d3b40'] }
+const CAP: Range = { light: [70, 24], saturation: [78, 62], swatches: ['#000000', '#a3a6ab', '#f4f1ea', '#c9a13b', '#b3322c', '#2f7a48', '#2c5f9e'] }
 
 function hex(hue: number, saturation: number, light: number) {
   const s = saturation / 100, l = light / 100
@@ -24,11 +25,12 @@ const grid = (range: Range) =>
     return hex(((i % COLUMNS) / COLUMNS) * 360, between(range.saturation, down), between(range.light, down))
   })
 
-export function ColourPicker({ value, onChange }: { value: Colours; onChange: (colours: Partial<Colours>) => void }) {
+export function ColourPicker({ value, onChange }: { value: Look; onChange: (colours: Partial<Look>) => void }) {
   return (
     <div className="group colours">
       <Palette legend="רקע" range={PAGE} value={value.pageColour} onChange={(pageColour) => onChange({ pageColour })} />
       <Palette legend="תווית וטקסט" range={LABEL} value={value.labelColour} onChange={(labelColour) => onChange({ labelColour })} />
+      <Palette legend="פקק" range={CAP} value={value.capColour} onChange={(capColour) => onChange({ capColour })} />
     </div>
   )
 }

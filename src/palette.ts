@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import type { Colours } from '../shared/schema.ts'
+import type { Colours, Look } from '../shared/schema.ts'
 
 type Rgb = [number, number, number]
 
@@ -21,7 +21,7 @@ const DARK: Rgb = [28, 20, 26]
 const CREAM: Rgb = [255, 250, 242]
 
 /** Every colour on a beer's page, worked out from its two chosen ones so that any choice stays readable. */
-export function palette({ pageColour, labelColour }: Colours): CSSProperties {
+export function palette({ pageColour, labelColour, capColour = '#000000' }: Colours & Partial<Look>): CSSProperties {
   let page = parse(pageColour)
   while (luminance(page) < 0.42) page = mix(page, WHITE, 0.1)
   const label = parse(labelColour)
@@ -34,6 +34,7 @@ export function palette({ pageColour, labelColour }: Colours): CSSProperties {
     '--ink': css(ink),
     '--sky': css(art),
     '--sea': css(label),
+    '--cap': capColour,
     '--on-sea': css(contrast(CREAM, label) > contrast(ink, label) ? CREAM : ink),
   } as CSSProperties
 }

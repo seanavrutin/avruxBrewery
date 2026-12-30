@@ -21,6 +21,7 @@ in vec2 at;
 out vec4 colour;
 uniform sampler2D photo, drops, edges;
 uniform float turn;
+uniform vec3 cap;
 
 vec2 edgesAt(float y) {
   vec4 e = texelFetch(edges, ivec2(0, int(clamp(y, 0., ${HEIGHT - 1}.))), 0) * 255.;
@@ -51,6 +52,9 @@ void main() {
     grey += .05 * depth * smoothstep(.5, 1., ridge);
     grey *= 1. - .6 * smoothstep(rim - 5., rim, at.y);
     colour.rgb = mix(colour.rgb, vec3(grey) * colour.a, smoothstep(9., 17., at.y) * (1. - smoothstep(rim, rim + 1., at.y)));
+    // The paint, under the light. A black cap adds nothing
+    float paint = (.5 + .5 * sqrt(1. - across * across)) * mix(1., .8 + .2 * ridge, depth) * (1. - .45 * smoothstep(rim - 6., rim, at.y));
+    colour.rgb += (colour.a - colour.rgb) * cap * paint * (1. - smoothstep(rim, rim + 1., at.y));
   }
 
   // Drops: each is a small lens, showing the glass around it upside down
@@ -175,9 +179,12 @@ export async function turnGlass(canvas: HTMLCanvasElement, large = false) {
   texture(2, 'photo', gl.LINEAR, gl.CLAMP_TO_EDGE, () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, photo))
 
   const turned = gl.getUniformLocation(program, 'turn')
+  const painted = gl.getUniformLocation(program, 'cap')
   gl.viewport(0, 0, canvas.width, canvas.height)
-  return (turn: number) => {
+  /** `cap` is a colour such as #b3322c. */
+  return (turn: number, cap: string) => {
     gl.uniform1f(turned, turn % FULL)
+    gl.uniform3fv(painted, [1, 3, 5].map((i) => parseInt(cap.slice(i, i + 2), 16) / 255))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 }

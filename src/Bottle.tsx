@@ -3,6 +3,9 @@ import { LABEL, nameSize, ROUND, TALL } from './label.ts'
 
 const wave = (y: number) => `M-252 ${y}Q-126 ${y - 32} 0 ${y}T252 ${y}`
 
+/** The cap's outline on the photo. */
+const CAP = 'M115 7Q124 3 185 2Q246 3 256 7Q264 11 267 20Q271 30 272 46L270 52.5Q186 37 101 52.5L99.5 46Q101 30 105 20Q108 11 115 7Z'
+
 type Props = { name: string; imageUrl: string; photo?: string }
 
 /** A photographed bottle wearing the beer's label: the exported Canva image, or drawn art when there is none. */
@@ -19,6 +22,7 @@ export function Bottle({ name, imageUrl, photo = '/bottle.webp' }: Props) {
         </linearGradient>
       </defs>
       <image href={photo} width="374" height="1500" />
+      <path className="cap" d={CAP} />
       <g clipPath={`url(#${id}clip)`}>
         {imageUrl ? (
           <image href={imageUrl} x="4" y="823" width="366" height="395" preserveAspectRatio="xMidYMid slice" />

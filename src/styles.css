@@ -9,7 +9,7 @@
   line-height: 1.55;
 }
 /* Defaults; palette.ts overrides them with each beer's own colours. */
-:root { --page: #f2cbb3; --sun: #fae5bd; --ink: #4b2932; --sky: #efb596; --sea: #bd737b; --on-sea: var(--cream); }
+:root { --page: #f2cbb3; --sun: #fae5bd; --ink: #4b2932; --sky: #efb596; --sea: #bd737b; --cap: #000; --on-sea: var(--cream); }
 /* Derived colours are resolved again wherever the palette changes */
 .themed {
   --muted: color-mix(in srgb, var(--ink) 80%, transparent);
@@ -111,6 +111,8 @@ meter::-moz-meter-bar { background: var(--ink); border-radius: 9px; }
 /* Exactly over the still label: 816 to 1224 of the photo's 1500 */
 .wrap { top: 54.4%; height: 27.2%; }
 .turning .bottle g { visibility: hidden; }
+/* Added to the photo's light, so a black cap is the photo as is */
+.cap { fill: var(--cap); mix-blend-mode: screen; }
 .label-name { font-family: 'Karantina', sans-serif; font-weight: 700; fill: var(--ink); text-anchor: middle; }
 .label-brand { font: 700 21px 'Rubik Variable', sans-serif; letter-spacing: 4px; fill: var(--on-sea); text-anchor: middle; }
 
@@ -277,7 +279,7 @@ fieldset > .group { margin-top: .6rem; }
 .spectrum canvas { display: block; width: 100%; height: 100%; border-radius: 14px; }
 .spectrum span { position: absolute; translate: -50% -50%; width: 32px; height: 32px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 6px #0006; pointer-events: none; }
 .swatches { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; margin-top: .6rem; }
-.swatches button { width: 38px; min-height: 38px; padding: 0; border: 0; border-radius: 50%; }
+.swatches button { width: 38px; min-height: 38px; padding: 0; border: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px #0002; }
 .swatches button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--ink); }
 
 .order { display: flex; align-items: center; }
