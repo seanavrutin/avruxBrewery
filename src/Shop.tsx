@@ -14,7 +14,14 @@ export function Shop() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    fetchSales().then(setSales, (e: Error) => setError(e.message))
+    // The titles are measured, so their font has to be there first
+    const font = document.fonts.load("700 100px 'Karantina'", 'בירה').catch(() => {})
+    fetchSales()
+      .then(async (list) => {
+        await font
+        setSales(list)
+      })
+      .catch((e: Error) => setError(e.message))
   }, [])
 
   return (
@@ -25,11 +32,13 @@ export function Shop() {
         {!sales && !error && <p className="message">טוען…</p>}
         {sales?.length === 0 && (
           <section className="sale">
-            <div className="sale-info">
-              <h1 style={titleFit('בקרוב')}>בקרוב</h1>
-              <p className="description">אין כרגע בירה למכירה, הבאה עוד תוססת. כשהיא תהיה מוכנה, היא תופיע כאן.</p>
+            <div className="poster">
+              <div className="sale-title">
+                <h1 style={titleFit('בקרוב')}>בקרוב</h1>
+                <p className="description">אין כרגע בירה למכירה, הבאה עוד תוססת. כשהיא תהיה מוכנה, היא תופיע כאן.</p>
+              </div>
+              <Stage name="בקרוב" imageUrl="" />
             </div>
-            <Stage name="בקרוב" imageUrl="" />
           </section>
         )}
         {sales?.map((sale) => <SaleSection key={sale.id} sale={sale} />)}
@@ -39,9 +48,16 @@ export function Shop() {
   )
 }
 
-/** Tells the stylesheet how many letters must fit on a line, so any name fills the width without overflowing. */
-const titleFit = (name: string) =>
-  ({ '--letters': Math.max(4, name.length / 3, ...name.split(/\s+/).map((word) => word.length)) }) as CSSProperties
+const pen = document.createElement('canvas').getContext('2d')!
+
+/** Tells the stylesheet how wide the name is in ems, so any name fills the line without overflowing. Several words are split over two even lines. */
+function titleFit(name: string) {
+  pen.font = "700 100px 'Karantina', sans-serif"
+  const width = (text: string) => pen.measureText(text).width / 100
+  const words = name.trim().split(/\s+/)
+  const splits = words.slice(1).map((_, i) => Math.max(width(words.slice(0, i + 1).join(' ')), width(words.slice(i + 1).join(' '))))
+  return { '--ems': splits.length ? Math.min(...splits) : width(name), '--lines': splits.length ? 2 : 1 } as CSSProperties
+}
 
 /** The large bottle. The glass with its drops and cap, and the label over it, are redrawn as it turns. */
 function Stage({ name, imageUrl, sale }: { name: string; imageUrl: string; sale?: PublicSale }) {
@@ -96,23 +112,49 @@ function SaleSection({ sale }: { sale: PublicSale }) {
   const max = Math.min(sale.maxPerOrder, sale.available)
   const [quantity, setQuantity] = useState(1)
   const dialog = useRef<HTMLDialogElement>(null)
+  const card = useRef<HTMLDivElement>(null)
+  const [cardSeen, setCardSeen] = useState(false)
   const total = ils(priceOf(sale, quantity))
   const saving = savingOf(sale, quantity)
   const before = saving > 0 && <s aria-label="במקום">{ils(sale.priceIls * quantity)}</s>
   const bundle = sale.bundle && sale.bundle.bottles <= max ? sale.bundle : null
   const open = () => dialog.current?.showModal()
+  const toCard = () => card.current?.scrollIntoView({
+    block: 'center',
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+  })
+  // The first paragraph belongs to the first screen on a phone, the rest comes below it
+  const [intro, ...more] = sale.description.trim().split(/\n+/)
   const tastes = Object.entries({ מרירות: sale.bitterness, גוף: sale.body, מתיקות: sale.sweetness }).filter(([, value]) => value !== null)
+
+  // Until the card has been on screen, the phone's bottom bar leads to it instead of ordering a single bottle
+  useEffect(() => {
+    if (!card.current) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      setCardSeen(true)
+      observer.disconnect()
+    }, { threshold: 0.6 })
+    observer.observe(card.current)
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <section className="sale themed" style={palette(sale)}>
+      <div className="poster">
+        <div className="sale-title">
+          <h1 dir="auto" style={titleFit(sale.beerName)}>{sale.beerName}</h1>
+          <p className="facts">
+            {sale.style && <><bdi>{sale.style}</bdi> · </>}
+            {sale.abv !== null && <><bdi>{sale.abv}%</bdi> · </>}
+            <bdi>{sale.bottleMl} מ״ל</bdi>
+          </p>
+          {intro && <p className="description" dir="auto">{intro}</p>}
+        </div>
+        <Stage name={sale.beerName} imageUrl={sale.labelImageUrl} sale={sale} />
+      </div>
       <div className="sale-info">
-        <h1 dir="auto" style={titleFit(sale.beerName)}>{sale.beerName}</h1>
-        <p className="facts">
-          {sale.style && <><bdi>{sale.style}</bdi> · </>}
-          {sale.abv !== null && <><bdi>{sale.abv}%</bdi> · </>}
-          <bdi>{sale.bottleMl} מ״ל</bdi>
-        </p>
-        {sale.description && <p className="description" dir="auto">{sale.description}</p>}
+        {more.length > 0 && <p className="description" dir="auto">{more.join('\n')}</p>}
         {tastes.length > 0 && (
           <ul className="tastes">
             {tastes.map(([label, value]) => (
@@ -129,10 +171,9 @@ function SaleSection({ sale }: { sale: PublicSale }) {
           </ul>
         )}
       </div>
-      <Stage name={sale.beerName} imageUrl={sale.labelImageUrl} sale={sale} />
       {sale.available > 0 ? (
         <>
-          <div className="order-card">
+          <div className="order-card" ref={card}>
             {max <= 12 && <Bottles sale={sale} quantity={quantity} max={max} size={bundle?.bottles} />}
             {bundle && (
               <button type="button" className="bundle" aria-pressed={quantity >= bundle.bottles} onClick={() => setQuantity(bundle.bottles)}>
@@ -150,8 +191,20 @@ function SaleSection({ sale }: { sale: PublicSale }) {
             <p className="hint">נשארו {sale.available} בקבוקים, עד {sale.maxPerOrder} להזמנה</p>
           </div>
           <div className="buy-bar">
-            <strong>{before} {total}</strong>
-            <button className="primary" onClick={open}>להזמין</button>
+            {cardSeen ? (
+              <>
+                <strong>{before} {total}</strong>
+                <button key="order" className="primary" onClick={open}>להזמין</button>
+              </>
+            ) : (
+              <>
+                <p><strong>{ils(sale.priceIls)}</strong> לבקבוק{bundle && <span>או {bundle.bottles} ב־{ils(bundle.priceIls)}</span>}</p>
+                <button key="choose" className="primary" onClick={toCard}>
+                  כמה בקבוקים?
+                  <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+                </button>
+              </>
+            )}
           </div>
           <dialog ref={dialog} aria-label={`הזמנת ${sale.beerName}`}>
             <button className="close" type="button" aria-label="סגירה" onClick={() => dialog.current?.close()}>×</button>
