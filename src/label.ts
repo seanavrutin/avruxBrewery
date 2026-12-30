@@ -1,22 +1,25 @@
 import type { PublicSale } from '../shared/schema.ts'
 
-/** The label's outline on the bottle photo, in the photo's own units. */
-export const LABEL = 'M4 767Q187 773 370 767V1269Q187 1279 4 1269Z'
+/** What the label's back is made from, and the colours of drawn art. */
+export type LabelDetails = Pick<PublicSale, 'beerName' | 'style' | 'abv' | 'description' | 'bottleMl' | 'flavours' | 'pageColour' | 'labelColour'>
+
+/** The label's outline on the bottle photo, in the photo's own units. A 180 x 65 mm label on a 330 ml bottle, 61 mm across. */
+export const LABEL = 'M4 823Q187 829 370 823V1213Q187 1223 4 1213Z'
 /** Darkening towards the glass's edges, over the label: position, colour, opacity. */
 export const ROUND = [[0, '#000', 0.34], [0.16, '#000', 0.05], [0.3, '#fff', 0.12], [0.5, '#000', 0], [0.84, '#000', 0.06], [1, '#000', 0.36]] as const
 
 /** Karantina glyphs are about 0.4em wide, so long names shrink to fit the label. */
-export const nameSize = (name: string) => Math.min(168, 340 / (0.4 * Math.max(1, name.length)))
+export const nameSize = (name: string) => Math.min(168, 440 / (0.4 * Math.max(1, name.length)))
 
-// The label unrolled: once around the bottle, with the front in the middle.
-const RADIUS = 183
-const AROUND = 1150
-const TALL = 512
+// The label unrolled: once around the bottle, with the front in the middle and bare glass where the label's ends don't meet.
+export const TALL = 512
+const AROUND = 1510
+const RADIUS = AROUND / (Math.PI * 2)
+const PAPER = (TALL * 180) / 65
+const GAP = AROUND - PAPER
 const FRONT = AROUND / 2
 /** The back panel starts this far from the front's middle, just past what is visible at rest. */
-const TO_BACK = 256
-/** The first bit is repeated after the end, so a strip can cross the seam. */
-const SPARE = 60
+const TO_BACK = 336
 const SCALE = 2
 
 export const loadImage = async (url: string) => {
@@ -62,14 +65,14 @@ function writeBox(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
 }
 
 /** The whole label laid flat: Sean's wide design as is, or a front with a back made from the beer's details. */
-async function unroll(name: string, imageUrl: string, colour: (name: string) => string, sale?: PublicSale) {
-  const words = [name, sale?.description, ...(sale?.flavours ?? []), 'AVRUX מרירות 0%'].join(' ')
+async function unroll(name: string, imageUrl: string, colour: (name: string) => string, sale?: LabelDetails) {
+  const words = [name, sale?.description, ...(sale?.flavours ?? []), 'AVRUX מ״ל 0%'].join(' ')
   const [image] = await Promise.all([
     imageUrl ? loadImage(imageUrl).catch(() => null) : null,
     document.fonts.load("700 40px 'Karantina'", words),
     document.fonts.load("500 40px 'Rubik Variable'", words),
   ])
-  const ctx = canvas2d(AROUND + SPARE, TALL)
+  const ctx = canvas2d(AROUND, TALL)
   const cover = (x: number, width: number) => {
     const scale = Math.max(width / image!.width, TALL / image!.height)
     const [w, h] = [width / scale, TALL / scale]
@@ -77,11 +80,11 @@ async function unroll(name: string, imageUrl: string, colour: (name: string) => 
   }
 
   if (image && image.width / image.height > 1.8) {
-    cover(0, AROUND)
+    cover(GAP / 2, PAPER)
   } else {
     drawArt(ctx, name, colour, !image, !sale)
     if (image) {
-      const half = Math.min(TO_BACK, Math.max(183, (TALL * image.width) / image.height / 2))
+      const half = Math.min(TO_BACK, Math.max(RADIUS, (TALL * image.width) / image.height / 2))
       cover(FRONT - half, half * 2)
       // A narrower picture continues to the back panel in the colours of its own edges
       for (const [from, to] of [[FRONT - half, FRONT - TO_BACK], [FRONT + half - 1, FRONT + half]]) {
@@ -93,12 +96,11 @@ async function unroll(name: string, imageUrl: string, colour: (name: string) => 
       for (const seam of [0, AROUND]) drawBack(ctx, seam, sale, colour)
     }
   }
-  ctx.drawImage(ctx.canvas, 0, 0, SPARE * SCALE, TALL * SCALE, AROUND, 0, SPARE, TALL)
   return ctx.canvas
 }
 
 function drawArt(ctx: CanvasRenderingContext2D, name: string, colour: (name: string) => string, front: boolean, back: boolean) {
-  const middles = [...(front ? [FRONT] : []), ...(back ? [0, AROUND] : [])]
+  const middles = [...(front ? [FRONT] : []), ...(back ? [FRONT - 468, FRONT + 468] : [])]
   const disc = (x: number, radius: number, fill: string) => {
     ctx.fillStyle = fill
     ctx.beginPath()
@@ -137,75 +139,62 @@ function drawArt(ctx: CanvasRenderingContext2D, name: string, colour: (name: str
   }
 }
 
-function drawBack(ctx: CanvasRenderingContext2D, seam: number, sale: PublicSale, colour: (name: string) => string) {
+function drawBack(ctx: CanvasRenderingContext2D, seam: number, sale: LabelDetails, colour: (name: string) => string) {
   const half = FRONT - TO_BACK
   ctx.fillStyle = colour('--cream')
   ctx.fillRect(seam - half, 0, half * 2, TALL)
-  const ink = colour('--ink')
-  ctx.fillStyle = ink
+  ctx.fillStyle = colour('--ink')
   // Two columns, each about as wide as can be read from one angle. The right one comes first.
-  const [right, left, width] = [seam + 158, seam - 158, 272]
-  ctx.fillRect(seam - 1, 50, 2, TALL - 100)
+  const middle = (half + GAP / 2) / 2
+  const [right, left, width] = [seam + middle, seam - middle, 310]
 
   writeBox(ctx, sale.beerName, right, 24, width, 70, 58)
   writeBox(ctx, sale.description || sale.style || 'Avrux Brewery', right, 104, width, 376, 46)
 
-  const tastes = ([['מרירות', sale.bitterness], ['גוף', sale.body], ['מתיקות', sale.sweetness]] as const).filter(([, value]) => value !== null)
-  let y = 30
-  for (const [label, value] of tastes) {
-    ctx.direction = 'rtl'
-    ctx.textAlign = 'right'
-    ctx.font = "500 38px 'Rubik Variable'"
-    ctx.fillText(label, left + width / 2, y + 32)
-    ctx.globalAlpha = 0.16
-    ctx.fillRect(left - width / 2, y + 48, width, 16)
-    ctx.globalAlpha = 1
-    ctx.fillStyle = colour('--sea')
-    const full = (width * value!) / 10
-    ctx.fillRect(left + width / 2 - full, y + 48, full, 16)
-    ctx.fillStyle = ink
-    y += 88
-  }
   const facts = sale.abv === null ? `${sale.bottleMl} מ״ל` : `${sale.abv}%`
-  writeBox(ctx, facts, left, 412, width, 74, 60)
-  if (sale.flavours.length) writeBox(ctx, sale.flavours.join(', '), left, y, width, 404 - y, 40)
+  const { flavours } = sale
+  if (flavours.length) writeBox(ctx, flavours.join(', '), left, 24, width, 372, 56)
+  writeBox(ctx, facts, left, flavours.length ? 412 : 24, width, flavours.length ? 74 : 462, 60)
 }
 
 /** Prepares a function that draws the label on the canvas as seen with the bottle turned by an angle. */
-export async function wrapLabel(canvas: HTMLCanvasElement, name: string, imageUrl: string, sale?: PublicSale) {
+export async function wrapLabel(canvas: HTMLCanvasElement, name: string, imageUrl: string, sale?: LabelDetails) {
   const style = getComputedStyle(canvas)
   const [flat, shade] = await Promise.all([
     unroll(name, imageUrl, (key) => style.getPropertyValue(key).trim(), sale),
     loadImage('/bottle-shade.webp'),
   ])
   const ctx = canvas.getContext('2d')!
-  ctx.setTransform(SCALE, 0, 0, SCALE, 0, -760 * SCALE)
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, -816 * SCALE)
   const outline = new Path2D(LABEL)
   const round = ctx.createLinearGradient(4, 0, 370, 0)
   for (const [at, colour, opacity] of ROUND) round.addColorStop(at, `rgb(${colour === '#fff' ? '255 255 255' : '0 0 0'} / ${opacity})`)
 
   // Each strip of the canvas shows a slice of the label, wider towards the edges where it curves away
-  const angleAt = (x: number) => Math.asin(Math.max(-1, Math.min(1, (x - 187) / RADIUS)))
+  const angleAt = (x: number) => Math.asin(Math.max(-1, Math.min(1, (x - 187) / 183)))
   const strips = Array.from({ length: 366 }, (_, i) => {
     const angle = angleAt(4 + i)
     const depth = Math.cos(angle)
-    return { x: 4 + i, from: angle * RADIUS, wide: (angleAt(5 + i) - angle) * RADIUS, top: 766 + 3 * depth, height: 504 + 2 * depth }
+    return { x: 4 + i, from: angle * RADIUS, wide: (angleAt(5 + i) - angle) * RADIUS, top: 822 + 3 * depth, height: 392 + 2 * depth }
   })
 
   return (turn: number) => {
-    ctx.clearRect(0, 760, 374, 525)
+    ctx.clearRect(0, 816, 374, 408)
+    const bare: number[] = []
     for (const { x, from, wide, top, height } of strips) {
       const at = (((FRONT + from - turn * RADIUS) % AROUND) + AROUND) % AROUND
-      ctx.drawImage(flat, at * SCALE, 0, wide * SCALE, TALL * SCALE, x, top, 1, height)
+      if (at < GAP / 2 || at > AROUND - GAP / 2) bare.push(x)
+      else ctx.drawImage(flat, at * SCALE, 0, wide * SCALE, TALL * SCALE, x, top, 1, height)
     }
     ctx.globalCompositeOperation = 'multiply'
-    ctx.drawImage(shade, 0, 760, 374, 525)
+    ctx.drawImage(shade, 0, 816, 374, 408)
     ctx.globalCompositeOperation = 'source-over'
     ctx.fillStyle = round
-    ctx.fillRect(0, 760, 374, 525)
+    ctx.fillRect(0, 816, 374, 408)
     ctx.globalCompositeOperation = 'destination-in'
     ctx.fillStyle = '#000'
     ctx.fill(outline)
     ctx.globalCompositeOperation = 'source-over'
+    for (const x of bare) ctx.clearRect(x, 816, 1, 408)
   }
 }

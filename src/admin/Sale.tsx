@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { bundleProblem, priceOf, savingOf } from '../../shared/price.ts'
-import { lookOf, saleFields, type Beer, type Order, type Sale as SaleDoc, type SaleFields } from '../../shared/schema.ts'
+import { lookOf, saleFields, type Beer, type BeerFields, type Order, type Sale as SaleDoc, type SaleFields } from '../../shared/schema.ts'
 import { ils } from '../api.ts'
-import { Bottle } from '../Bottle.tsx'
+import { Stage } from '../Stage.tsx'
 import { save } from './firebase.ts'
 import { Orders } from './Orders.tsx'
 import { Back, Hero, Icon, problems, SaveBar, type Act, type Collection } from './parts.tsx'
@@ -55,7 +55,7 @@ function Current({ sale, act }: { sale: SaleDoc; act: Act }) {
   return (
     <>
       <Hero look={sale} className="selling">
-        <Bottle name={sale.beerName} imageUrl={sale.labelImageUrl} />
+        <Stage name={sale.beerName} imageUrl={sale.labelImageUrl} sale={sale} />
         <div>
           <h1><bdi>{sale.beerName}</bdi></h1>
           <p className="left"><strong>{Math.max(0, sale.stock - sale.sold)}</strong> נשארו מתוך {sale.stock}</p>
@@ -88,7 +88,7 @@ function Published({ sale, act }: { sale: SaleDoc; act: Act }) {
 }
 
 /** What a sale copies from its beer. */
-export const saleDetails = (beer: Beer) => ({
+export const saleDetails = (beer: BeerFields) => ({
   beerName: beer.name,
   style: beer.style,
   abv: beer.abv,
@@ -155,7 +155,7 @@ export function SaleForm({ sale, beers, beerId, act }: { sale?: SaleDoc; beers: 
     <form className="edit" onSubmit={submit}>
       <Hero look={draft}>
         <Back to="sale" />
-        <Bottle name={draft.beerName} imageUrl={draft.labelImageUrl} />
+        <Stage name={draft.beerName} imageUrl={draft.labelImageUrl} sale={draft} />
         <h1><bdi>{draft.beerName}</bdi></h1>
       </Hero>
       <div className="group">

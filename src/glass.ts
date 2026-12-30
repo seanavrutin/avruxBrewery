@@ -101,11 +101,11 @@ function scatterDrops(edges: [number, number][]) {
 
   for (let tries = 0; tries < 2600; tries++) {
     const r = tries < 90 ? 6 + random() * 4.5 : tries < 420 ? 3 + random() * 2.5 : 1.2 + random() * 1.6
-    const y = random() < 0.8 ? 66 + random() * 690 : 1286 + random() * 160
+    const y = random() < 0.8 ? 66 + random() * 746 : 1230 + random() * 216
     const angle = random() * FULL
     const radius = (edges[Math.round(y)][1] - edges[Math.round(y)][0]) / 2
     // The narrow neck has less glass to hold drops
-    if (random() > radius / 184 || y + r > 762 && y < 1000 || y - r < 1282 && y > 1000) continue
+    if (random() > radius / 184 || y + r > 818 && y < 1000 || y - r < 1226 && y > 1000) continue
     const apart = (d: { angle: number }) => Math.abs(((d.angle - angle + Math.PI * 3) % FULL) - Math.PI) * radius
     if (placed.some((d) => Math.hypot(apart(d), d.y - y) < (d.r + r) * 1.25)) continue
     placed.push({ angle, y, r })
@@ -127,10 +127,10 @@ function scatterDrops(edges: [number, number][]) {
   return map
 }
 
-/** Prepares a function that draws the glass, its drops and the cap as seen with the bottle turned by an angle. */
-export async function turnGlass(canvas: HTMLCanvasElement) {
+/** Prepares a function that draws the glass, its drops and the cap as seen with the bottle turned by an angle. `large` leaves room to zoom in. */
+export async function turnGlass(canvas: HTMLCanvasElement, large = false) {
   const photo = await loadImage('/bottle-clean.webp')
-  canvas.width = Math.min(WIDTH * 2, Math.round(canvas.clientWidth * devicePixelRatio))
+  canvas.width = large ? WIDTH * 2 : Math.min(WIDTH * 2, Math.round(canvas.clientWidth * devicePixelRatio))
   canvas.height = Math.round((canvas.width * HEIGHT) / WIDTH)
   const gl = canvas.getContext('webgl2')
   // Without it the clean photo underneath remains, and only the label turns

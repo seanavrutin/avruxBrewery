@@ -10,7 +10,7 @@
     "dev:api": "wrangler dev --port 8787 --env-file .env.emulator",
     "emulators": "npx -y firebase-tools emulators:start --project demo-avrux --only firestore,auth",
     "typecheck": "tsc --noEmit",
-    "test": "npx -y firebase-tools emulators:exec --project demo-avrux --only firestore \"node --test tests/orders.test.ts\"",
+    "test": "npx -y firebase-tools emulators:exec --project demo-avrux --only firestore \"node --test tests/*.test.ts\"",
     "build": "tsc --noEmit && vite build",
     "deploy": "npm run build && wrangler deploy",
     "deploy:rules": "npx -y firebase-tools deploy --only firestore:rules",

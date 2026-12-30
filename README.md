@@ -43,7 +43,17 @@ Needs Node 22.18+ (`nvm use`), then `npm install`.
 
 **4. Payment details**: sign in at `/admin` and fill in the הגדרות tab.
 
-**5. Claude**
+**5. Canva** (optional): lets a design link on a beer become its label
+1. At <https://www.canva.com/developers/apps>, press **Create an app** and make it **public**, but never submit it for review: a draft is enough for your own account. (Private apps need Canva Enterprise.)
+2. Under **Outside Canva**, turn on **Canva REST APIs** with the scope `design:content` **Read**, and add the redirect URL `https://YOUR_DOMAIN/api/canva/callback`.
+3. Under **Credentials**, copy the client ID and generate a secret. Store both:
+   ```sh
+   npx wrangler secret put CANVA_CLIENT_ID
+   npx wrangler secret put CANVA_CLIENT_SECRET
+   ```
+4. In `/admin`, open הגדרות and press חיבור ל־Canva.
+
+**6. Claude**
 - **claude.ai**: Settings > Connectors > Add custom connector, with the URL `https://YOUR_DOMAIN/mcp/YOUR_TOKEN` and no sign-in. **That URL is a password**: anyone who has it can read customers' phone numbers and edit everything. To revoke it, set a new `MCP_TOKEN`.
 - **Claude Code**: create `.env.secrets` (ignored by git) with the key on one line, then use `npm run -s brewery`:
   ```sh
@@ -53,7 +63,7 @@ Needs Node 22.18+ (`nvm use`), then `npm install`.
 ## Selling a batch
 
 1. Add the beer in `/admin`, or ask Claude to.
-2. For the label picture, export a PNG from Canva into `public/labels/`, run `npm run deploy`, and use `https://YOUR_DOMAIN/labels/<file>.png`. Canva's own export links expire, and a design link is not an image. A wide image (2250 × 1000, front in the middle) wraps the whole bottle on the order page; any other shape is used as the front, and the back is made from the beer's details.
+2. For the label, paste the Canva design link under עיצוב. Its first page is copied to the site; press הבאת התווית מ־Canva after changing the design. A link set by Claude also needs that button. Without the Canva connection, export a picture 2700 pixels wide into `public/labels/`, run `npm run deploy`, and use `https://YOUR_DOMAIN/labels/<file>`. The whole label (180 × 65 mm, front in the middle) wraps the bottle on the order page at its real size; any other shape is used as the front, and the back is made from the beer's details.
 3. Open the beer, press מכירה חדשה לבירה הזו, then switch on פתוחה להזמנות באתר.
 4. When the money arrives in Bit or PayBox, match the order code and press שולם. Nothing does this automatically. Cancelling an unpaid order returns its bottles to stock.
 

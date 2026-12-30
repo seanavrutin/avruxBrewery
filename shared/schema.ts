@@ -8,15 +8,11 @@ export const SALE_STATUSES = ['draft', 'open', 'closed'] as const
 export const ORDER_STATUSES = ['awaiting_payment', 'paid', 'delivered', 'cancelled'] as const
 
 const colour = z.string().regex(/^#[0-9a-f]{6}$/i, 'must be a colour such as #f2cbb3')
-const score = z.number().int().min(0).max(10).nullable()
 
-/** How a beer looks and tastes on the shop page. Kept on the beer and copied to its sales. */
+/** How a beer is presented on the shop page. Kept on the beer and copied to its sales. */
 const lookFields = {
   pageColour: colour.describe('Page background; soft and light works best'),
   labelColour: colour.describe('Label art; the text colour is a dark shade of it'),
-  bitterness: score.describe('0-10 for the taste scale; null hides it'),
-  body: score.describe('0-10 for the taste scale; null hides it'),
-  sweetness: score.describe('0-10 for the taste scale; null hides it'),
   flavours: z.array(z.string().trim().min(1).max(30)).max(6).describe('Short Hebrew flavour words, e.g. "מנגו"'),
 }
 
@@ -114,8 +110,5 @@ export type PublicOrder = Pick<Order, 'id' | 'code' | 'beerName' | 'quantity' | 
 export const lookOf = (source: Partial<Look>): Look => ({
   pageColour: source.pageColour ?? '#f2cbb3',
   labelColour: source.labelColour ?? '#bd737b',
-  bitterness: source.bitterness ?? null,
-  body: source.body ?? null,
-  sweetness: source.sweetness ?? null,
   flavours: source.flavours ?? [],
 })

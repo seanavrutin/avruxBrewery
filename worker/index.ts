@@ -1,9 +1,10 @@
 import { orderRequest } from '../shared/schema.ts'
+import { CanvaError, finishLogin, importLabel, labelPicture, startLogin, type CanvaEnv } from './canva.ts'
 import { Firestore, type FirestoreEnv } from './firestore.ts'
 import { handleMcp } from './mcp.ts'
 import { getPublicOrder, listOpenSales, OrderError, placeOrder } from './orders.ts'
 
-type Env = FirestoreEnv & {
+type Env = FirestoreEnv & CanvaEnv & {
   MCP_TOKEN?: string
   ORDER_LIMIT: { limit(options: { key: string }): Promise<{ success: boolean }> }
 }
@@ -20,7 +21,8 @@ async function sameSecret(a: string, b: string): Promise<boolean> {
 }
 
 async function route(request: Request, env: Env): Promise<Response> {
-  const { pathname } = new URL(request.url)
+  const url = new URL(request.url)
+  const { pathname, origin } = url
   const [, area, name, id] = pathname.split('/')
 
   // The token sits in the path because claude.ai connectors take a URL, not a custom header.
@@ -47,6 +49,30 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ id: await placeOrder(new Firestore(env), parsed.data) }, 201)
   }
 
+  if (request.method === 'GET' && name === 'labels' && UUID.test(id ?? '')) {
+    const picture = await labelPicture(env, id)
+    if (picture) return picture
+  }
+
+  if (request.method === 'GET' && name === 'canva' && id === 'callback') {
+    let result = ''
+    await finishLogin(env, new Firestore(env), url).catch((error) => {
+      console.error(error)
+      result = '?canva=failed'
+    })
+    return new Response(null, { status: 302, headers: { location: `/admin${result}#settings` } })
+  }
+
+  if (request.method === 'POST' && name === 'canva') {
+    const db = new Firestore(env)
+    if (!(await db.isAdmin(request.headers.get('authorization')))) return json({ error: 'not_admin' }, 403)
+    if (id === 'login') return json({ url: await startLogin(env, db, origin) })
+    if (id === 'label') {
+      const body = (await request.json().catch(() => null)) as { url?: unknown } | null
+      return json({ url: await importLabel(env, db, String(body?.url), origin) })
+    }
+  }
+
   return json({ error: 'not_found' }, 404)
 }
 
@@ -57,6 +83,7 @@ export default {
     } catch (error) {
       if (error instanceof OrderError) return json({ error: error.code }, 409)
       console.error(error)
+      if (error instanceof CanvaError) return json({ error: error.code }, 409)
       return json({ error: 'server_error' }, 500)
     }
   },

@@ -1,7 +1,7 @@
 import { useId } from 'react'
-import { LABEL, nameSize, ROUND } from './label.ts'
+import { LABEL, nameSize, ROUND, TALL } from './label.ts'
 
-const wave = (y: number) => `M-10 ${y}Q90 ${y - 32} 187 ${y}T384 ${y}`
+const wave = (y: number) => `M-252 ${y}Q-126 ${y - 32} 0 ${y}T252 ${y}`
 
 type Props = { name: string; imageUrl: string; photo?: string }
 
@@ -21,12 +21,12 @@ export function Bottle({ name, imageUrl, photo = '/bottle.webp' }: Props) {
       <image href={photo} width="374" height="1500" />
       <g clipPath={`url(#${id}clip)`}>
         {imageUrl ? (
-          <image href={imageUrl} x="4" y="766" width="366" height="512" preserveAspectRatio="xMidYMid slice" />
+          <image href={imageUrl} x="4" y="823" width="366" height="395" preserveAspectRatio="xMidYMid slice" />
         ) : (
           <LabelArt name={name} />
         )}
         {/* The photo's own paper shading, multiplied over the artwork so it looks printed */}
-        <image href="/bottle-shade.webp" y="760" width="374" height="525" style={{ mixBlendMode: 'multiply' }} />
+        <image href="/bottle-shade.webp" y="816" width="374" height="408" style={{ mixBlendMode: 'multiply' }} />
         <path d={LABEL} fill={`url(#${id}round)`} />
       </g>
     </svg>
@@ -37,12 +37,14 @@ function LabelArt({ name }: { name: string }) {
   return (
     <>
       <path d={LABEL} fill="var(--sky)" />
-      <circle cx="187" cy="1090" r="140" fill="var(--sun)" />
-      <circle cx="187" cy="1090" r="96" fill="var(--cream)" />
-      <path d="M0 1090H374V1290H0Z" fill="var(--sea)" />
-      <path d={wave(1128) + wave(1166) + wave(1204)} stroke="var(--sky)" strokeWidth="9" fill="none" />
-      <text className="label-name" x="187" y="915" fontSize={nameSize(name)}>{name}</text>
-      <text className="label-brand" x="187" y="1252" direction="ltr">AVRUX BREWERY</text>
+      <g transform={`translate(187 823) scale(${395 / TALL})`}>
+        <circle cy="324" r="140" fill="var(--sun)" />
+        <circle cy="324" r="96" fill="var(--cream)" />
+        <path d="M-250 324H250V520H-250Z" fill="var(--sea)" />
+        <path d={wave(362) + wave(400) + wave(438)} stroke="var(--sky)" strokeWidth="9" fill="none" />
+        <text className="label-name" y="149" fontSize={nameSize(name)}>{name}</text>
+        <text className="label-brand" y="486" direction="ltr">AVRUX BREWERY</text>
+      </g>
     </>
   )
 }

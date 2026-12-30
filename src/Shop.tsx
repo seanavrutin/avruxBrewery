@@ -1,13 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { priceOf, savingOf } from '../shared/price.ts'
 import type { PublicSale } from '../shared/schema.ts'
 import { fetchSales, ils, submitOrder } from './api.ts'
 import { Bottle } from './Bottle.tsx'
-import { turnGlass } from './glass.ts'
 import { Header } from './Header.tsx'
-import { wrapLabel } from './label.ts'
 import { palette } from './palette.ts'
-import { spin } from './spin.ts'
+import { Stage } from './Stage.tsx'
 
 export function Shop() {
   const [sales, setSales] = useState<PublicSale[]>()
@@ -59,55 +57,6 @@ function titleFit(name: string) {
   return { '--ems': splits.length ? Math.min(...splits) : width(name), '--lines': splits.length ? 2 : 1 } as CSSProperties
 }
 
-/** The large bottle. The glass with its drops and cap, and the label over it, are redrawn as it turns. */
-function Stage({ name, imageUrl, sale }: { name: string; imageUrl: string; sale?: PublicSale }) {
-  const stage = useRef<HTMLDivElement>(null)
-  const glass = useRef<HTMLCanvasElement>(null)
-  const label = useRef<HTMLCanvasElement>(null)
-
-  useEffect(() => {
-    const canvas = label.current!
-    let cleanup: (() => void) | undefined
-    let gone = false
-    Promise.all([turnGlass(glass.current!), wrapLabel(canvas, name, imageUrl, sale)]).then(
-      ([drawGlass, drawLabel]) => {
-        if (gone) return
-        cleanup = spin(stage.current!, () => canvas.clientWidth / 2, (turn) => {
-          drawGlass(turn)
-          drawLabel(turn)
-          // Sways a little as it goes round, and stands as before when it is back at the front
-          canvas.parentElement!.style.setProperty('--sway', `${Math.sin(turn) * 3.5}deg`)
-        })
-      },
-      () => {}, // The still bottle underneath remains
-    )
-    return () => {
-      gone = true
-      cleanup?.()
-    }
-  }, [name, imageUrl, sale])
-
-  function tilt(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== 'mouse') return
-    const box = event.currentTarget.getBoundingClientRect()
-    event.currentTarget.style.setProperty('--turn', `${((event.clientX - box.left) / box.width - 0.5) * 24}deg`)
-    event.currentTarget.style.setProperty('--lean', `${(0.5 - (event.clientY - box.top) / box.height) * 8}deg`)
-  }
-  function rest(event: PointerEvent<HTMLDivElement>) {
-    event.currentTarget.style.removeProperty('--turn')
-    event.currentTarget.style.removeProperty('--lean')
-  }
-  return (
-    <div className="stage spins" ref={stage} onPointerMove={tilt} onPointerLeave={rest}>
-      <div className="turntable">
-        <Bottle name={name} imageUrl={imageUrl} photo="/bottle-clean.webp" />
-        <canvas className="glass" ref={glass} aria-hidden="true" />
-        <canvas className="wrap" ref={label} width="748" height="1050" aria-hidden="true" />
-      </div>
-    </div>
-  )
-}
-
 function SaleSection({ sale }: { sale: PublicSale }) {
   const max = Math.min(sale.maxPerOrder, sale.available)
   const [quantity, setQuantity] = useState(1)
@@ -125,7 +74,6 @@ function SaleSection({ sale }: { sale: PublicSale }) {
   })
   // The first paragraph belongs to the first screen on a phone, the rest comes below it
   const [intro, ...more] = sale.description.trim().split(/\n+/)
-  const tastes = Object.entries({ מרירות: sale.bitterness, גוף: sale.body, מתיקות: sale.sweetness }).filter(([, value]) => value !== null)
 
   // Until the card has been on screen, the phone's bottom bar leads to it instead of ordering a single bottle
   useEffect(() => {
@@ -155,16 +103,6 @@ function SaleSection({ sale }: { sale: PublicSale }) {
       </div>
       <div className="sale-info">
         {more.length > 0 && <p className="description" dir="auto">{more.join('\n')}</p>}
-        {tastes.length > 0 && (
-          <ul className="tastes">
-            {tastes.map(([label, value]) => (
-              <li key={label}>
-                {label}
-                <meter min={0} max={10} value={value!} aria-label={label} />
-              </li>
-            ))}
-          </ul>
-        )}
         {sale.flavours.length > 0 && (
           <ul className="flavours">
             {sale.flavours.map((flavour) => <li key={flavour}>{flavour}</li>)}

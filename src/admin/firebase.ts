@@ -51,6 +51,25 @@ export async function save(collectionName: string, id: string | undefined, data:
   await setDoc(ref, { ...data, updatedAt: now, ...(id ? {} : { createdAt: now }) }, { mergeFields: [...Object.keys(data), 'updatedAt', ...(id ? [] : ['createdAt'])] })
 }
 
+const CANVA_ERRORS: Record<string, string> = {
+  canva_not_set_up: 'החיבור ל־Canva עוד לא הוגדר באתר.',
+  canva_not_connected: 'צריך לחבר את Canva במסך ההגדרות.',
+  canva_bad_link: 'זה לא נראה כמו קישור לעיצוב ב־Canva.',
+  canva_no_access: 'לחשבון Canva המחובר אין גישה לעיצוב הזה.',
+}
+
+/** Asks the worker to do something with Canva, as the signed-in admin. */
+export async function canva(action: 'login' | 'label', body: object = {}): Promise<string> {
+  const response = await fetch(`/api/canva/${action}`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${await auth.currentUser?.getIdToken()}` },
+    body: JSON.stringify(body),
+  })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(CANVA_ERRORS[data.error] ?? 'Canva לא הגיבה כמו שצריך. נסו שוב בעוד רגע.')
+  return data.url
+}
+
 export const changeOrderStatus = (orderId: string, status: OrderStatus) =>
   runTransaction(db, async (transaction) => {
     const orderRef = doc(db, 'orders', orderId)

@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { beerFields, lookOf, type Beer, type BeerFields, type Sale } from '../../shared/schema.ts'
 import { Bottle } from '../Bottle.tsx'
 import { palette } from '../palette.ts'
+import { Stage } from '../Stage.tsx'
 import { ColourPicker } from './ColourPicker.tsx'
-import { save } from './firebase.ts'
+import { canva, save } from './firebase.ts'
 import { Back, Hero, Icon, problems, SaveBar, type Act, type Collection } from './parts.tsx'
 import { leaveTo, setUnsaved } from './route.ts'
 import { saleDetails } from './Sale.tsx'
@@ -58,10 +59,31 @@ export function BeerForm({ beer, sales, act }: { beer?: Beer; sales: Sale[]; act
   const [busy, setBusy] = useState(false)
   const [changed, setChanged] = useState(false)
   const [part, setPart] = useState<Part>('details')
+  const [importing, setImporting] = useState(false)
+  const [canvaError, setCanvaError] = useState('')
+  const lastImport = useRef(0)
+  // Leaving the form drops a label still on its way
+  useEffect(() => () => { lastImport.current++ }, [])
   const set = (changes: Partial<BeerFields>) => {
     setUnsaved(true)
     setChanged(true)
     setDraft((d) => ({ ...d, ...changes }))
+  }
+
+  /** Puts the design behind the link on the bottle. Only the latest link counts. */
+  async function importLabel(url: string) {
+    const current = ++lastImport.current
+    const isDesign = /^https:\/\/(www\.canva\.com\/design|canva\.link)\/./.test(url)
+    setCanvaError('')
+    setImporting(isDesign)
+    if (!isDesign) return
+    try {
+      const labelImageUrl = await canva('label', { url })
+      if (current === lastImport.current) set({ labelImageUrl })
+    } catch (e) {
+      if (current === lastImport.current) setCanvaError((e as Error).message)
+    }
+    if (current === lastImport.current) setImporting(false)
   }
 
   async function submit(event: FormEvent) {
@@ -109,7 +131,7 @@ export function BeerForm({ beer, sales, act }: { beer?: Beer; sales: Sale[]; act
     <form className="edit" noValidate onSubmit={submit}>
       <Hero look={draft} className={part === 'page' ? 'compact' : ''}>
         <Back to="beers" />
-        <Bottle name={draft.name} imageUrl={draft.labelImageUrl} />
+        <Stage name={draft.name} imageUrl={draft.labelImageUrl} sale={{ ...saleDetails(draft), bottleMl: 330 }} />
         <h1><bdi>{draft.name || 'בירה חדשה'}</bdi></h1>
       </Hero>
       <div className="parts">
@@ -166,9 +188,6 @@ export function BeerForm({ beer, sales, act }: { beer?: Beer; sales: Sale[]; act
           <ColourPicker value={draft} onChange={set} />
           <h2>טעם</h2>
           <div className="group">
-            <Score label="מרירות" value={draft.bitterness} onChange={(bitterness) => set({ bitterness })} />
-            <Score label="גוף" value={draft.body} onChange={(body) => set({ body })} />
-            <Score label="מתיקות" value={draft.sweetness} onChange={(sweetness) => set({ sweetness })} />
             <label>
               טעמים
               <input dir="auto" placeholder="מנגו, הדרים" value={draft.flavours.join(',')} onChange={(e) => set({ flavours: e.target.value.split(',') })} />
@@ -180,30 +199,28 @@ export function BeerForm({ beer, sales, act }: { beer?: Beer; sales: Sale[]; act
           </div>
           <h2>תווית</h2>
           <div className="group">
+            <label>
+              Canva
+              <input
+                type="url" dir="ltr" placeholder="קישור לעיצוב" value={draft.canvaUrl}
+                onChange={(e) => {
+                  const canvaUrl = e.target.value.trim()
+                  set({ canvaUrl })
+                  // A pasted link is complete; a typed one waits for the button
+                  if ((e.nativeEvent as InputEvent).inputType === 'insertFromPaste') importLabel(canvaUrl)
+                }}
+              />
+            </label>
+            {draft.canvaUrl && <button type="button" className="row accent" disabled={importing} onClick={() => importLabel(draft.canvaUrl)}>{importing ? 'מביא את התווית…' : 'הבאת התווית מ־Canva'}</button>}
             {text('labelImageUrl', 'תמונה', 'url')}
-            {text('canvaUrl', 'Canva', 'url')}
             {beer?.canvaUrl && <a className="row" href={beer.canvaUrl} target="_blank" rel="noreferrer">פתיחת העיצוב ב־Canva <Icon name="open" /></a>}
           </div>
-          <p className="hint">תמונה רחבה, 2250 × 1000, עוטפת את כל הבקבוק כשהחזית באמצע. לתמונה רגילה האתר מוסיף גב לבד.</p>
+          {canvaError && <p className="error" role="alert">{canvaError} {canvaError.includes('הגדרות') && <a href="#settings">להגדרות</a>}</p>}
+          <p className="hint">העמוד הראשון בעיצוב הופך לתווית. אחרי שינוי ב־Canva מביאים אותה שוב. תווית שלמה, 180 × 65 מ״מ, עוטפת את הבקבוק כשהחזית באמצע. לתמונה רגילה האתר מוסיף גב לבד.</p>
         </>
       )}
-      <SaveBar shown={changed} busy={busy} error={error} />
+      <SaveBar shown={changed && !importing} busy={busy} error={error} />
     </form>
-  )
-}
-
-/** A 0-10 slider. Without a value the scale is left off the sale page. */
-function Score({ label, value, onChange }: { label: string; value: number | null; onChange: (value: number | null) => void }) {
-  return (
-    <div className="score">
-      <label>
-        <span className="split"><span>{label}</span><output className="hint">{value ?? 'לא מוצג'}</output></span>
-        <input type="range" min={0} max={10} value={value ?? 0} data-unset={value === null || undefined} onChange={(e) => onChange(e.target.valueAsNumber)} />
-      </label>
-      <button type="button" aria-label={value === null ? `הצגת ${label}` : `הסתרת ${label}`} onClick={() => onChange(value === null ? 5 : null)}>
-        <Icon name={value === null ? 'plus' : 'remove'} />
-      </button>
-    </div>
   )
 }
 

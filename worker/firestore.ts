@@ -5,7 +5,7 @@ type ServiceAccount = { project_id: string; client_email: string; private_key: s
 type Value = Record<string, any>
 type Fields = Record<string, Value>
 export type Doc = Record<string, any> & { id: string }
-export type Write = { path: string; data: Record<string, unknown>; mode: 'create' | 'update' }
+export type Write = { path: string; data: Record<string, unknown>; mode: 'create' | 'update' | 'set' }
 
 export class FirestoreError extends Error {
   status: number
@@ -101,6 +101,14 @@ export class Firestore {
     return response.json()
   }
 
+  /** Whether firestore.rules let this signed-in browser read the settings, which only the admin can. */
+  async isAdmin(authorization: string | null): Promise<boolean> {
+    if (!authorization) return false
+    const origin = this.#emulator ? `http://${this.#emulator}` : 'https://firestore.googleapis.com'
+    const response = await fetch(`${origin}/v1/${this.#root}/settings/payment`, { headers: { authorization } })
+    return response.ok || response.status === 404
+  }
+
   async get(path: string, transaction?: string): Promise<Doc | null> {
     // batchGet rather than GET: the emulator hangs on GET with a transaction parameter
     const [row] = await this.#call(':batchGet', { documents: [`${this.#root}/${path}`], transaction })
@@ -127,7 +135,7 @@ export class Firestore {
       writes: writes.map(({ path, data, mode }) => ({
         update: { name: `${this.#root}/${path}`, fields: encodeFields(data) },
         updateMask: mode === 'update' ? { fieldPaths: Object.keys(data) } : undefined,
-        currentDocument: { exists: mode === 'update' },
+        currentDocument: mode === 'set' ? undefined : { exists: mode === 'update' },
       })),
     })
   }
