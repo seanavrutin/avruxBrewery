@@ -371,7 +371,8 @@ summary { padding: .8rem .3rem; color: var(--muted); cursor: pointer; }
 .viewer .turntable { position: absolute; top: calc(50% - 1.6rem); left: 50%; height: auto; translate: -50% -50%; transition: transform .25s ease-out, translate .5s; }
 .viewer .turntable .bottle { height: calc(100dvh - 9rem); transition: height .5s; filter: drop-shadow(16px 26px 20px color-mix(in srgb, var(--ink) 38%, transparent)); }
 /* Fills the screen with the label, whose middle is 68% down the bottle */
-.viewer.near .turntable { translate: -50% -68%; rotate: none; transform: none; }
+/* No transform here: the build merges it with translate and rotate, and the bottle leaves its place */
+.viewer.near .turntable { --turn: 0deg; --lean: 0deg; translate: -50% -68%; rotate: 0deg; }
 .viewer.near .turntable .bottle { height: min(340vw, 225dvh); }
 .viewer.flat .spins { visibility: hidden; }
 .viewer.flat { background: var(--page); }
