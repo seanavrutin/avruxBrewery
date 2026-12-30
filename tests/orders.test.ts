@@ -1,6 +1,7 @@
 // Needs the Firestore emulator; `npm test` starts it.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { priceOf, savingOf } from '../shared/price.ts'
 import { orderRequest, type Beer, type Sale } from '../shared/schema.ts'
 import { decode, encode, Firestore } from '../worker/firestore.ts'
 import { getPublicOrder, listOpenSales, OrderError, placeOrder, setOrderStatus } from '../worker/orders.ts'
@@ -30,6 +31,22 @@ test('values survive the Firestore encoding', () => {
 test('phone numbers are normalised and bad ones refused', () => {
   assert.equal(request('x', 1).phone, '0501234567')
   assert.throws(() => orderRequest.parse({ ...request('x', 1), phone: '123' }))
+})
+
+test('full bundles get the special price and the rest the normal one', () => {
+  const sale = { priceIls: 22, bundle: { bottles: 4, priceIls: 75 } }
+  assert.deepEqual([1, 3, 4, 5, 8, 9].map((n) => priceOf(sale, n)), [22, 66, 75, 97, 150, 172])
+  assert.equal(savingOf(sale, 8), 26)
+  assert.equal(priceOf({ priceIls: 19.9 }, 3), 59.7)
+})
+
+test('orders are charged the bundle price, and pointless bundles are refused', async () => {
+  const sale = await openSale(10)
+  await run('update_sale', { id: sale.id, changes: { bundle: { bottles: 4, priceIls: 70 } } })
+  const id = await placeOrder(db, request(sale.id, 5))
+  assert.equal((await getPublicOrder(db, id))!.totalIls, 89.9)
+  await assert.rejects(run('update_sale', { id: sale.id, changes: { bundle: { bottles: 4, priceIls: 80 } } }), /no less/)
+  await assert.rejects(run('update_sale', { id: sale.id, changes: { maxPerOrder: 3 } }), /maxPerOrder/)
 })
 
 test('the server prices the order and hides private data', async () => {

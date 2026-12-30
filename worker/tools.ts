@@ -1,6 +1,7 @@
 // The operations Claude can perform. Served over MCP by the worker and run directly by scripts/brewery.ts.
 import { z } from 'zod'
 import { beerFields, lookOf, ORDER_STATUSES, saleFields, type Beer, type Sale } from '../shared/schema.ts'
+import { bundleProblem } from '../shared/price.ts'
 import type { Firestore } from './firestore.ts'
 import { setOrderStatus } from './orders.ts'
 
@@ -54,6 +55,12 @@ async function create(db: Firestore, collection: string, data: Record<string, un
   return mustGet(db, `${collection}/${newId}`)
 }
 
+function checkBundle(sale: Parameters<typeof bundleProblem>[0]) {
+  const problem = bundleProblem(sale)
+  if (problem === 'over_max') throw new Error('The bundle has more bottles than maxPerOrder allows')
+  if (problem) throw new Error('The bundle costs no less than buying its bottles one by one')
+}
+
 async function update(db: Firestore, path: string, changes: Record<string, unknown>) {
   await mustGet(db, path)
   await db.commit([{ path, data: { ...changes, updatedAt: new Date().toISOString() }, mode: 'update' }])
@@ -87,12 +94,14 @@ export const tools: Tool[] = [
   tool(
     'create_sale',
     'Create a DRAFT sale for a beer. It is not public until update_sale sets status to "open".',
-    saleFields.pick({ beerId: true, priceIls: true, bottleMl: true, stock: true, maxPerOrder: true, pickupInfo: true }),
+    saleFields.pick({ beerId: true, priceIls: true, bottleMl: true, stock: true, maxPerOrder: true, pickupInfo: true, bundle: true }).partial({ bundle: true }),
     false,
     async (db, input) => {
+      checkBundle(input)
       const beer = (await mustGet(db, `beers/${input.beerId}`)) as Beer
       return create(db, 'sales', {
         ...input,
+        bundle: input.bundle ?? null,
         beerName: beer.name,
         style: beer.style,
         abv: beer.abv,
@@ -113,6 +122,7 @@ export const tools: Tool[] = [
       const { stock } = input.changes
       const sale = (await mustGet(db, `sales/${input.id}`)) as Sale
       if (stock !== undefined && stock < sale.sold) throw new Error(`${sale.sold} bottles are already ordered`)
+      checkBundle({ ...sale, ...input.changes })
       return update(db, `sales/${input.id}`, input.changes)
     },
   ),

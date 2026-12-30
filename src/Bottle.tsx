@@ -1,15 +1,12 @@
 import { useId } from 'react'
+import { LABEL, nameSize, ROUND } from './label.ts'
 
-const LABEL = 'M4 767Q187 773 370 767V1269Q187 1279 4 1269Z'
 const wave = (y: number) => `M-10 ${y}Q90 ${y - 32} 187 ${y}T384 ${y}`
 
-/** Karantina glyphs are about 0.4em wide, so long names shrink to fit the label. */
-const nameSize = (name: string) => Math.min(168, 340 / (0.4 * Math.max(1, name.length)))
-
-type Props = { name: string; imageUrl: string }
+type Props = { name: string; imageUrl: string; photo?: string }
 
 /** A photographed bottle wearing the beer's label: the exported Canva image, or drawn art when there is none. */
-export function Bottle({ name, imageUrl }: Props) {
+export function Bottle({ name, imageUrl, photo = '/bottle.webp' }: Props) {
   const id = useId()
   return (
     <svg className="bottle" viewBox="0 0 374 1500" role="img" aria-label={`בקבוק של ${name}`}>
@@ -18,15 +15,10 @@ export function Bottle({ name, imageUrl }: Props) {
           <path d={LABEL} />
         </clipPath>
         <linearGradient id={`${id}round`}>
-          <stop offset="0" stopOpacity=".34" />
-          <stop offset=".16" stopOpacity=".05" />
-          <stop offset=".3" stopColor="#fff" stopOpacity=".12" />
-          <stop offset=".5" stopOpacity="0" />
-          <stop offset=".84" stopOpacity=".06" />
-          <stop offset="1" stopOpacity=".36" />
+          {ROUND.map(([at, colour, opacity]) => <stop key={at} offset={at} stopColor={colour} stopOpacity={opacity} />)}
         </linearGradient>
       </defs>
-      <image href="/bottle.webp" width="374" height="1500" />
+      <image href={photo} width="374" height="1500" />
       <g clipPath={`url(#${id}clip)`}>
         {imageUrl ? (
           <image href={imageUrl} x="4" y="766" width="366" height="512" preserveAspectRatio="xMidYMid slice" />

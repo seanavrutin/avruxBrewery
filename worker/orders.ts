@@ -1,5 +1,6 @@
 import type { Order, OrderRequest, OrderStatus, PublicOrder, PublicSale, Sale, Settings } from '../shared/schema.ts'
 import { lookOf } from '../shared/schema.ts'
+import { priceOf } from '../shared/price.ts'
 import { soldAfterStatusChange } from '../shared/stock.ts'
 import type { Firestore } from './firestore.ts'
 
@@ -22,6 +23,7 @@ export async function listOpenSales(db: Firestore): Promise<PublicSale[]> {
     description: sale.description,
     labelImageUrl: sale.labelImageUrl,
     priceIls: sale.priceIls,
+    bundle: sale.bundle ?? null,
     bottleMl: sale.bottleMl,
     maxPerOrder: sale.maxPerOrder,
     available: Math.max(0, sale.stock - sale.sold),
@@ -46,7 +48,7 @@ export function placeOrder(db: Firestore, request: OrderRequest): Promise<string
       saleId: sale.id,
       beerName: sale.beerName,
       quantity: request.quantity,
-      totalIls: Math.round(sale.priceIls * request.quantity * 100) / 100,
+      totalIls: priceOf(sale, request.quantity),
       name: request.name,
       phone: request.phone,
       note: request.note,

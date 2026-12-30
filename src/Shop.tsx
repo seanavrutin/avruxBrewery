@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from 'react'
+import { priceOf, savingOf } from '../shared/price.ts'
 import type { PublicSale } from '../shared/schema.ts'
 import { fetchSales, ils, submitOrder } from './api.ts'
 import { Bottle } from './Bottle.tsx'
+import { turnGlass } from './glass.ts'
 import { Header } from './Header.tsx'
+import { wrapLabel } from './label.ts'
 import { palette } from './palette.ts'
+import { spin } from './spin.ts'
 
 export function Shop() {
   const [sales, setSales] = useState<PublicSale[]>()
@@ -39,7 +43,34 @@ export function Shop() {
 const titleFit = (name: string) =>
   ({ '--letters': Math.max(4, name.length / 3, ...name.split(/\s+/).map((word) => word.length)) }) as CSSProperties
 
-function Stage({ name, imageUrl }: { name: string; imageUrl: string }) {
+/** The large bottle. The glass with its drops and cap, and the label over it, are redrawn as it turns. */
+function Stage({ name, imageUrl, sale }: { name: string; imageUrl: string; sale?: PublicSale }) {
+  const stage = useRef<HTMLDivElement>(null)
+  const glass = useRef<HTMLCanvasElement>(null)
+  const label = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = label.current!
+    let cleanup: (() => void) | undefined
+    let gone = false
+    Promise.all([turnGlass(glass.current!), wrapLabel(canvas, name, imageUrl, sale)]).then(
+      ([drawGlass, drawLabel]) => {
+        if (gone) return
+        cleanup = spin(stage.current!, () => canvas.clientWidth / 2, (turn) => {
+          drawGlass(turn)
+          drawLabel(turn)
+          // Sways a little as it goes round, and stands as before when it is back at the front
+          canvas.parentElement!.style.setProperty('--sway', `${Math.sin(turn) * 3.5}deg`)
+        })
+      },
+      () => {}, // The still bottle underneath remains
+    )
+    return () => {
+      gone = true
+      cleanup?.()
+    }
+  }, [name, imageUrl, sale])
+
   function tilt(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== 'mouse') return
     const box = event.currentTarget.getBoundingClientRect()
@@ -51,8 +82,12 @@ function Stage({ name, imageUrl }: { name: string; imageUrl: string }) {
     event.currentTarget.style.removeProperty('--lean')
   }
   return (
-    <div className="stage" onPointerMove={tilt} onPointerLeave={rest}>
-      <Bottle name={name} imageUrl={imageUrl} />
+    <div className="stage spins" ref={stage} onPointerMove={tilt} onPointerLeave={rest}>
+      <div className="turntable">
+        <Bottle name={name} imageUrl={imageUrl} photo="/bottle-clean.webp" />
+        <canvas className="glass" ref={glass} aria-hidden="true" />
+        <canvas className="wrap" ref={label} width="748" height="1050" aria-hidden="true" />
+      </div>
     </div>
   )
 }
@@ -61,7 +96,10 @@ function SaleSection({ sale }: { sale: PublicSale }) {
   const max = Math.min(sale.maxPerOrder, sale.available)
   const [quantity, setQuantity] = useState(1)
   const dialog = useRef<HTMLDialogElement>(null)
-  const total = ils(quantity * sale.priceIls)
+  const total = ils(priceOf(sale, quantity))
+  const saving = savingOf(sale, quantity)
+  const before = saving > 0 && <s aria-label="במקום">{ils(sale.priceIls * quantity)}</s>
+  const bundle = sale.bundle && sale.bundle.bottles <= max ? sale.bundle : null
   const open = () => dialog.current?.showModal()
   const tastes = Object.entries({ מרירות: sale.bitterness, גוף: sale.body, מתיקות: sale.sweetness }).filter(([, value]) => value !== null)
 
@@ -91,30 +129,28 @@ function SaleSection({ sale }: { sale: PublicSale }) {
           </ul>
         )}
       </div>
-      <Stage name={sale.beerName} imageUrl={sale.labelImageUrl} />
+      <Stage name={sale.beerName} imageUrl={sale.labelImageUrl} sale={sale} />
       {sale.available > 0 ? (
         <>
           <div className="order-card">
-            {max <= 12 && (
-              <div className="pack" aria-hidden="true">
-                {Array.from({ length: max }, (_, i) => (
-                  <span key={i} className={i < quantity ? 'full' : undefined}>
-                    <Bottle name={sale.beerName} imageUrl={sale.labelImageUrl} />
-                  </span>
-                ))}
-              </div>
+            {max <= 12 && <Bottles sale={sale} quantity={quantity} max={max} size={bundle?.bottles} />}
+            {bundle && (
+              <button type="button" className="bundle" aria-pressed={quantity >= bundle.bottles} onClick={() => setQuantity(bundle.bottles)}>
+                <strong>מארז {bundle.bottles} ב־{ils(bundle.priceIls)}</strong>
+                <span>חוסכים {ils(savingOf(sale, bundle.bottles))}</span>
+              </button>
             )}
             <div className="quantity" role="group" aria-label="כמות בקבוקים">
               <button type="button" aria-label="פחות" disabled={quantity <= 1} onClick={() => setQuantity(quantity - 1)}>−</button>
               <output>{quantity}</output>
               <button type="button" aria-label="עוד" disabled={quantity >= max} onClick={() => setQuantity(quantity + 1)}>+</button>
-              <p className="price"><strong>{total}</strong> {ils(sale.priceIls)} לבקבוק</p>
+              <p className="price"><strong>{before} {total}</strong> {saving > 0 ? `חסכתם ${ils(saving)}` : `${ils(sale.priceIls)} לבקבוק`}</p>
             </div>
             <button className="primary order-open" onClick={open}>להזמין</button>
             <p className="hint">נשארו {sale.available} בקבוקים, עד {sale.maxPerOrder} להזמנה</p>
           </div>
           <div className="buy-bar">
-            <strong>{total}</strong>
+            <strong>{before} {total}</strong>
             <button className="primary" onClick={open}>להזמין</button>
           </div>
           <dialog ref={dialog} aria-label={`הזמנת ${sale.beerName}`}>
@@ -128,6 +164,39 @@ function SaleSection({ sale }: { sale: PublicSale }) {
         <p className="order-card sold-out">אזל מהמלאי</p>
       )}
     </section>
+  )
+}
+
+/** The chosen bottles. Enough of them for the special price are packed together in a carrier. */
+function Bottles({ sale, quantity, max, size }: { sale: PublicSale; quantity: number; max: number; size?: number }) {
+  const bottles = (count: number) =>
+    Array.from({ length: count }, (_, i) => <Bottle key={i} name={sale.beerName} imageUrl={sale.labelImageUrl} />)
+  const carriers = size ? Math.floor(quantity / size) : 0
+
+  if (!size || !carriers) {
+    return (
+      <div className={size ? 'pack roomy' : 'pack'} aria-hidden="true">
+        {bottles(max).map((bottle, i) => <span key={i} className={i < quantity ? 'full' : undefined}>{bottle}</span>)}
+      </div>
+    )
+  }
+  // One em is the width of a bottle. It depends on the limit, so nothing resizes as bottles are added
+  const fit = Math.min(25, 280 / (max + Math.floor(max / size) + 1))
+  const packed = carriers * size
+  return (
+    <div className="carriers" style={{ fontSize: fit }} aria-hidden="true">
+      {Array.from({ length: carriers }, (_, i) => (
+        <div key={i} className="carrier">
+          {bottles(size)}
+          <span className="carton"><b>מארז {size}</b></span>
+        </div>
+      ))}
+      {max > packed && (
+        <div className="loose">
+          {bottles(max - packed).map((bottle, i) => <span key={packed + i} className={packed + i < quantity ? 'full' : undefined}>{bottle}</span>)}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -178,7 +247,7 @@ function OrderForm({ sale, quantity }: { sale: PublicSale; quantity: number }) {
       </label>
       {error && <p className="error" role="alert">{error}</p>}
       <button className="primary" disabled={sending}>
-        {sending ? 'שולח…' : `להזמין ב־${ils(quantity * sale.priceIls)}`}
+        {sending ? 'שולח…' : `להזמין ב־${ils(priceOf(sale, quantity))}`}
       </button>
       <p className="hint">משלמים בביט או בפייבוקס בשלב הבא.</p>
     </form>

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { bundleProblem, priceOf, savingOf } from '../../shared/price.ts'
 import { lookOf, saleFields, type Beer, type Order, type Sale as SaleDoc, type SaleFields } from '../../shared/schema.ts'
 import { ils } from '../api.ts'
 import { Bottle } from '../Bottle.tsx'
@@ -7,7 +8,7 @@ import { Orders } from './Orders.tsx'
 import { Back, Hero, Icon, problems, SaveBar, type Act, type Collection } from './parts.tsx'
 import { leaveTo, setUnsaved } from './route.ts'
 
-const LABELS = { priceIls: 'מחיר', bottleMl: 'גודל בקבוק', stock: 'כמות', maxPerOrder: 'מקסימום להזמנה', pickupInfo: 'פרטי איסוף' }
+const LABELS = { priceIls: 'מחיר', bundle: 'מחיר מיוחד', bottleMl: 'גודל בקבוק', stock: 'כמות', maxPerOrder: 'מקסימום להזמנה', pickupInfo: 'פרטי איסוף' }
 
 type Props = { sales: Collection<SaleDoc>; orders: Collection<Order>; beers?: Beer[]; act: Act }
 
@@ -59,7 +60,7 @@ function Current({ sale, act }: { sale: SaleDoc; act: Act }) {
           <h1><bdi>{sale.beerName}</bdi></h1>
           <p className="left"><strong>{Math.max(0, sale.stock - sale.sold)}</strong> נשארו מתוך {sale.stock}</p>
           <meter min={0} max={sale.stock || 1} value={sale.sold} aria-label="בקבוקים שהוזמנו" />
-          <p>{ils(sale.priceIls)} לבקבוק</p>
+          <p>{ils(sale.priceIls)} לבקבוק{sale.bundle && <>, {sale.bundle.bottles} ב־{ils(sale.bundle.priceIls)}</>}</p>
         </div>
       </Hero>
       <div className="group">
@@ -100,8 +101,8 @@ const fromBeer = (beer: Beer) => ({ beerId: beer.id, ...saleDetails(beer) })
 export function SaleForm({ sale, beers, beerId, act }: { sale?: SaleDoc; beers: Beer[]; beerId?: string; act: Act }) {
   const [draft, setDraft] = useState<SaleFields>(() =>
     sale
-      ? { ...sale, ...lookOf(sale) }
-      : { ...fromBeer(beers.find((b) => b.id === beerId) ?? beers[0]), priceIls: 20, bottleMl: 330, stock: 24, maxPerOrder: 6, pickupInfo: '', status: 'draft' },
+      ? { ...sale, ...lookOf(sale), bundle: sale.bundle ?? null }
+      : { ...fromBeer(beers.find((b) => b.id === beerId) ?? beers[0]), priceIls: 20, bundle: null, bottleMl: 330, stock: 24, maxPerOrder: 6, pickupInfo: '', status: 'draft' },
   )
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -116,11 +117,13 @@ export function SaleForm({ sale, beers, beerId, act }: { sale?: SaleDoc; beers: 
     event.preventDefault()
     const parsed = saleFields.safeParse(draft)
     if (!parsed.success) return setError(problems(parsed.error, LABELS))
+    const problem = bundleProblem(parsed.data)
+    if (problem) return setError(problem === 'over_max' ? 'במחיר המיוחד יש יותר בקבוקים מהמקסימום להזמנה.' : 'המחיר המיוחד לא זול יותר מקנייה רגילה.')
     setError('')
     setBusy(true)
-    const { priceIls, bottleMl, stock, maxPerOrder, pickupInfo } = parsed.data
+    const { priceIls, bundle, bottleMl, stock, maxPerOrder, pickupInfo } = parsed.data
     // `sold` changes with every order, so an edit must never write it
-    const data = sale ? { priceIls, bottleMl, stock, maxPerOrder, pickupInfo } : { ...parsed.data, sold: 0 }
+    const data = sale ? { priceIls, bundle, bottleMl, stock, maxPerOrder, pickupInfo } : { ...parsed.data, sold: 0 }
     const saved = await act(() => save('sales', sale?.id, data), sale ? 'המכירה נשמרה' : 'המכירה מוכנה. עכשיו אפשר לפתוח אותה באתר')
     setBusy(false)
     if (!saved) return
@@ -134,6 +137,19 @@ export function SaleForm({ sale, beers, beerId, act }: { sale?: SaleDoc; beers: 
       <input type="number" inputMode={key === 'priceIls' ? 'decimal' : 'numeric'} required min={min} step={key === 'priceIls' ? 'any' : 1} value={Number.isNaN(draft[key]) ? '' : draft[key]} onChange={(e) => set({ [key]: e.target.valueAsNumber })} />
     </label>
   )
+
+  const { bundle } = draft
+  const bundleNumber = (key: 'bottles' | 'priceIls', label: string) => (
+    <label>
+      {label}
+      <input type="number" inputMode={key === 'priceIls' ? 'decimal' : 'numeric'} required min={key === 'priceIls' ? 1 : 2} step={key === 'priceIls' ? 'any' : 1} value={Number.isNaN(bundle![key]) ? '' : bundle![key]} onChange={(e) => set({ bundle: { ...bundle!, [key]: e.target.valueAsNumber } })} />
+    </label>
+  )
+  // A starting point of about 15% off
+  const suggested = () => {
+    const bottles = Math.max(2, Math.min(4, draft.maxPerOrder || 4))
+    return { bottles, priceIls: Math.max(1, Math.round((draft.priceIls || 20) * bottles * 0.85)) }
+  }
 
   return (
     <form className="edit" onSubmit={submit}>
@@ -156,6 +172,20 @@ export function SaleForm({ sale, beers, beerId, act }: { sale?: SaleDoc; beers: 
         {number('maxPerOrder', 'מקסימום להזמנה')}
         {number('bottleMl', 'גודל בקבוק (מ״ל)')}
       </div>
+      <h2>מחיר מיוחד</h2>
+      <div className="group">
+        <label className="row">
+          כמה בקבוקים במחיר מוזל
+          <input type="checkbox" role="switch" checked={!!bundle} onChange={() => set({ bundle: bundle ? null : suggested() })} />
+        </label>
+        {bundle && bundleNumber('bottles', 'כמה בקבוקים ביחד')}
+        {bundle && bundleNumber('priceIls', 'מחיר לכולם ביחד (₪)')}
+      </div>
+      {bundle && savingOf(draft, bundle.bottles) > 0 && (
+        <p className="hint">
+          הלקוח חוסך {ils(savingOf(draft, bundle.bottles))}. בקבוק נוסף עולה מחיר רגיל, למשל {bundle.bottles + 1} בקבוקים ב־{ils(priceOf(draft, bundle.bottles + 1))}.
+        </p>
+      )}
       <h2>איסוף</h2>
       <div className="group">
         <textarea dir="auto" aria-label="פרטי איסוף" placeholder="איפה ומתי אוספים" value={draft.pickupInfo} onChange={(e) => set({ pickupInfo: e.target.value })} />

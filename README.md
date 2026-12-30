@@ -53,7 +53,7 @@ Needs Node 22.18+ (`nvm use`), then `npm install`.
 ## Selling a batch
 
 1. Add the beer in `/admin`, or ask Claude to.
-2. For the label picture, export a PNG from Canva into `public/labels/`, run `npm run deploy`, and use `https://YOUR_DOMAIN/labels/<file>.png`. Canva's own export links expire, and a design link is not an image.
+2. For the label picture, export a PNG from Canva into `public/labels/`, run `npm run deploy`, and use `https://YOUR_DOMAIN/labels/<file>.png`. Canva's own export links expire, and a design link is not an image. A wide image (2250 × 1000, front in the middle) wraps the whole bottle on the order page; any other shape is used as the front, and the back is made from the beer's details.
 3. Open the beer, press מכירה חדשה לבירה הזו, then switch on פתוחה להזמנות באתר.
 4. When the money arrives in Bit or PayBox, match the order code and press שולם. Nothing does this automatically. Cancelling an unpaid order returns its bottles to stock.
 

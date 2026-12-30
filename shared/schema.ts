@@ -52,6 +52,10 @@ export const saleFields = z.object({
   description: z.string().max(2000),
   labelImageUrl: optionalUrl,
   priceIls: z.number().positive().max(10000).describe('Price per bottle in ILS'),
+  bundle: z
+    .object({ bottles: z.number().int().min(2).max(1000), priceIls: z.number().positive().max(100000) })
+    .nullable()
+    .describe('Special price for several bottles together, e.g. 4 for 75 ILS in total; null for none. Bottles beyond full bundles cost priceIls each'),
   bottleMl: z.number().int().positive().max(20000),
   stock: z.number().int().min(0).max(10000).describe('Total bottles offered, including ones already ordered'),
   maxPerOrder: z.number().int().min(1).max(1000),

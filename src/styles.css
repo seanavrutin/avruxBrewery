@@ -55,7 +55,7 @@ input[type='checkbox'] { width: 22px; min-height: 22px; accent-color: var(--ink)
 /* Home */
 .home { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 2rem; max-width: 1200px; margin: 0 auto; padding: 2rem clamp(1.2rem, 5vw, 4.2rem); overflow-x: clip; }
 .home .stage { display: flex; justify-content: center; min-height: min(60vh, 520px); }
-.home .stage .bottle { height: min(60vh, 520px); rotate: none; }
+.home .stage .bottle { height: min(60vh, 520px); }
 .home .stage span + span { margin-inline-start: 1.2rem; }
 .home-info { position: relative; display: grid; gap: .9rem; justify-items: stretch; max-width: 420px; }
 .home-info h1 { font-size: clamp(5rem, 9vw, 7.5rem); line-height: .82; text-align: right; }
@@ -98,9 +98,15 @@ meter::-moz-meter-bar { background: var(--ink); border-radius: 9px; }
 @keyframes rise { from { transform: translateY(45%); opacity: .3; } }
 .bottle { display: block; width: auto; overflow: visible; }
 .stage .bottle {
-  position: relative; height: min(74vh, 640px); rotate: 7deg; transform: rotateY(var(--turn, 0deg)) rotateX(var(--lean, 0deg));
-  transition: transform .25s ease-out; filter: drop-shadow(16px 26px 20px color-mix(in srgb, var(--ink) 38%, transparent));
+  position: relative; height: min(74vh, 640px); filter: drop-shadow(16px 26px 20px color-mix(in srgb, var(--ink) 38%, transparent));
 }
+.spins { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.spins:active { cursor: grabbing; }
+.turntable { position: relative; rotate: calc(7deg + var(--sway, 0deg)); will-change: transform; transform: rotateY(var(--turn, 0deg)) rotateX(var(--lean, 0deg)); transition: transform .25s ease-out; }
+.turntable canvas { position: absolute; left: 0; width: 100%; }
+.glass { top: 0; height: 100%; }
+/* Exactly over the photo's label: 760 to 1285 of its 1500 */
+.wrap { top: 50.6667%; height: 35%; }
 .label-name { font-family: 'Karantina', sans-serif; font-weight: 700; fill: var(--ink); text-anchor: middle; }
 .label-brand { font: 700 21px 'Rubik Variable', sans-serif; letter-spacing: 4px; fill: var(--on-sea); text-anchor: middle; }
 
@@ -109,11 +115,35 @@ meter::-moz-meter-bar { background: var(--ink); border-radius: 9px; }
 .pack .bottle { width: 100%; height: 82px; filter: brightness(0); opacity: .13; transition: .35s cubic-bezier(.3, 1.5, .5, 1); }
 .pack .full .bottle { filter: none; opacity: 1; animation: drop .35s cubic-bezier(.3, 1.5, .5, 1); }
 @keyframes drop { from { transform: translateY(-46px) rotate(-10deg); opacity: 0; } }
-.quantity { display: flex; align-items: center; gap: .8rem; }
+.bundle { display: flex; align-items: center; justify-content: space-between; gap: .8rem; width: 100%; min-height: 54px; padding: .5rem 1rem; border: 2px dashed var(--sea); border-radius: 16px; background: none; color: var(--ink); text-align: start; }
+.bundle strong { font-size: 1.1rem; }
+.bundle span { font-size: .88rem; white-space: nowrap; }
+.bundle[aria-pressed='true'], .bundle[aria-pressed='true']:hover:not(:disabled) { border-style: solid; background: var(--sea); color: var(--on-sea); }
+.order-card s, .buy-bar s { font-size: .65em; font-weight: 400; opacity: .7; }
+.pack.roomy { min-height: 134px; align-items: center; }
+.carriers { display: flex; align-items: flex-end; justify-content: center; gap: .35em; min-height: 134px; }
+.carriers .bottle { position: relative; width: 1em; height: 4em; flex: none; }
+.loose { flex: 1; display: flex; justify-content: space-evenly; }
+.loose .bottle { filter: brightness(0); opacity: .13; }
+.loose .full .bottle { filter: none; opacity: 1; animation: drop .35s cubic-bezier(.3, 1.5, .5, 1); }
+.carrier { position: relative; display: flex; flex: none; padding: 0 .22em .12em; animation: packed .45s cubic-bezier(.3, 1.5, .5, 1); }
+/* The carton's back rises to a handle behind the necks; its front hides the bottles' feet */
+.carrier::before {
+  content: ''; position: absolute; inset: -.72em 0 0;
+  background: radial-gradient(closest-side, var(--cream) 94%, #0000) 50% .2em / 1.05em .34em no-repeat, #a87c4b; border-radius: .3em .3em .12em .12em;
+  clip-path: polygon(calc(50% - .9em) 0, calc(50% + .9em) 0, calc(50% + 1em) 34%, 100% 60%, 100% 100%, 0 100%, 0 60%, calc(50% - 1em) 34%);
+}
+.carton {
+  position: absolute; inset: auto 0 0; height: 1.22em; display: grid; place-items: center; border-radius: 0 0 .12em .12em;
+  background: linear-gradient(#0000 82%, #0002), #cda06a; color: #3b2412; box-shadow: 0 -1px 0 #e6c190, 0 .12em .3em #0003;
+}
+.carton b { font: 700 .82em/1 'Karantina', sans-serif; white-space: nowrap; }
+@keyframes packed { from { transform: scale(1.12, .92); opacity: 0; } }
+.quantity { display: flex; align-items: center; gap: .55rem; }
 .quantity button { width: 46px; min-height: 46px; padding: 0; font-size: 1.5rem; line-height: 1; }
 .quantity output { min-width: 1.4ch; text-align: center; font-size: 1.5rem; font-weight: 700; }
 .price { margin-inline-start: auto; font-size: .88rem; white-space: nowrap; }
-.price strong { display: block; font-size: 1.75rem; line-height: 1.1; }
+.price strong { display: block; font-size: 1.6rem; line-height: 1.1; }
 .order-open, .order-form .primary { min-height: 56px; font-size: 1.1rem; }
 .sold-out { font-weight: 700; font-size: 1.3rem; text-align: center; }
 .buy-bar { display: none; }

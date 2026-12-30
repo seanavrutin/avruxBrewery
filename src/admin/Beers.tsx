@@ -184,6 +184,7 @@ export function BeerForm({ beer, sales, act }: { beer?: Beer; sales: Sale[]; act
             {text('canvaUrl', 'Canva', 'url')}
             {beer?.canvaUrl && <a className="row" href={beer.canvaUrl} target="_blank" rel="noreferrer">פתיחת העיצוב ב־Canva <Icon name="open" /></a>}
           </div>
+          <p className="hint">תמונה רחבה, 2250 × 1000, עוטפת את כל הבקבוק כשהחזית באמצע. לתמונה רגילה האתר מוסיף גב לבד.</p>
         </>
       )}
       <SaveBar shown={changed} busy={busy} error={error} />
