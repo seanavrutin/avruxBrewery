@@ -272,6 +272,30 @@ fieldset > .group { margin-top: .6rem; }
 .line.three input:first-child { grid-column: 1 / -1; font-weight: 600; }
 .line button { padding: 0; border: 0; opacity: .5; }
 
+/* The recipe for reading */
+.recipe { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: .5rem; }
+.facts div { display: grid; justify-items: center; padding: .6rem .3rem; border-radius: 16px; background: var(--surface); }
+.facts dt { font-size: .8rem; color: var(--muted); }
+.facts dd { font-weight: 700; }
+.ingredient { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 54px; padding: .5rem 1rem; }
+.ingredient .hint { display: block; line-height: 1.35; }
+.ingredient > b { flex: none; max-width: 50%; text-align: left; }
+.recipe summary { display: flex; align-items: center; gap: .9rem; min-height: 66px; padding: .5rem 1rem; color: var(--ink); list-style: none; }
+.recipe summary::-webkit-details-marker { display: none; }
+.recipe summary .hint { display: block; line-height: 1.3; }
+.recipe summary .icon { width: 20px; opacity: .5; transition: rotate .2s; }
+.recipe [open] > summary .icon { rotate: -90deg; }
+.day { flex: none; display: grid; justify-items: center; align-content: center; width: 46px; height: 46px; border-radius: 14px; background: #fbe6bf; color: #573500; font-size: .72rem; line-height: 1.1; }
+.day b { font-size: 1.2rem; }
+.recipe ol { list-style: none; padding: .4rem 1rem 1rem; }
+.recipe li:not(.ingredient) { display: grid; grid-template-columns: 46px 1fr; gap: .9rem; padding: .55rem 0; }
+.recipe li p { overflow-wrap: anywhere; }
+.recipe li p.hint { margin-top: .25rem; }
+.mark { justify-self: center; display: grid; place-items: center; align-self: start; min-width: 28px; height: 28px; border-radius: 99px; background: var(--page); font-size: .9rem; font-weight: 600; }
+.mark.time { padding: 0 .45rem; background: var(--amber); color: #2a1b04; }
+.notes { padding: .9rem 1rem; white-space: pre-line; overflow-wrap: anywhere; }
+
 .colours { padding: .8rem 1rem; display: grid; gap: .7rem; }
 .group.colours > * + * { border: 0; }
 .colours legend { font-weight: 600; margin-bottom: .3rem; }

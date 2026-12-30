@@ -6,6 +6,7 @@ import { Stage } from '../Stage.tsx'
 import { ColourPicker } from './ColourPicker.tsx'
 import { canva, save } from './firebase.ts'
 import { Back, Hero, Icon, problems, SaveBar, type Act, type Collection } from './parts.tsx'
+import { Recipe } from './Recipe.tsx'
 import { leaveTo, setUnsaved } from './route.ts'
 import { saleDetails } from './Sale.tsx'
 
@@ -59,6 +60,7 @@ export function BeerForm({ beer, sales, act }: { beer?: Beer; sales: Sale[]; act
   const [busy, setBusy] = useState(false)
   const [changed, setChanged] = useState(false)
   const [part, setPart] = useState<Part>('details')
+  const [editing, setEditing] = useState(!beer || !(beer.steps.length || beer.ingredients.length || beer.notes))
   const [importing, setImporting] = useState(false)
   const [canvaError, setCanvaError] = useState('')
   const lastImport = useRef(0)
@@ -165,7 +167,13 @@ export function BeerForm({ beer, sales, act }: { beer?: Beer; sales: Sale[]; act
           <Lines legend="קישורים" columns={{ label: 'שם', url: 'https://' }} rows={draft.links} onChange={(links) => set({ links })} />
         </>
       )}
-      {part === 'recipe' && (
+      {part === 'recipe' && !editing && (
+        <>
+          <Recipe beer={draft} />
+          <button type="button" className="button" onClick={() => setEditing(true)}>עריכת המתכון</button>
+        </>
+      )}
+      {part === 'recipe' && editing && (
         <>
           <Lines
             legend="מרכיבים"
@@ -177,10 +185,12 @@ export function BeerForm({ beer, sales, act }: { beer?: Beer; sales: Sale[]; act
           <div className="group">
             <textarea dir="auto" aria-label="שלבים" placeholder="שלב בכל שורה" value={draft.steps.join('\n')} onChange={(e) => set({ steps: e.target.value.split('\n') })} />
           </div>
+          <p className="hint">שורה שמתחילה ב־# פותחת פרק, למשל "# יום 5: העלאת טמפרטורה". שורה שמתחילה ב־&gt; היא הסבר לשלב שמעליה. שעה בתחילת שורה, כמו 15:00, היא זמן בטיימר.</p>
           <h2>הערות</h2>
           <div className="group">
             <textarea dir="auto" aria-label="הערות" placeholder="איך יצא, מה לשנות בפעם הבאה" value={draft.notes} onChange={(e) => set({ notes: e.target.value })} />
           </div>
+          <button type="button" className="button" onClick={() => setEditing(false)}>איך זה נראה</button>
         </>
       )}
       {part === 'page' && (

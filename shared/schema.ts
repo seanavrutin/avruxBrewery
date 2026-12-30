@@ -32,7 +32,7 @@ export const beerFields = z.object({
   ingredients: z
     .array(z.object({ name: z.string(), amount: z.string(), timing: z.string().describe('e.g. "60 min", "dry hop day 5"') }))
     .max(100),
-  steps: z.array(z.string()).max(100).describe('Brewing steps in order'),
+  steps: z.array(z.string()).max(200).describe('Brewing steps in order, one line each. "# יום 5: title" opens a section (its date comes from brewDate), "> " explains the step above, a leading "15:00 " is the boil timer'),
   notes: z.string().max(20000).describe('Private notes: tasting, what to change next time'),
   canvaUrl: optionalUrl.describe('Canva label design link'),
   labelImageUrl: optionalUrl.describe('Direct https link to an exported label image; shown on the sale page'),
